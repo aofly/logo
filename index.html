@@ -1,0 +1,3741 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文字图像生成器</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@100;300;400;500;700;900&family=Noto+Serif+SC:wght@200;300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #e8f4f8 0%, #d4e7ed 50%, #e0eaef 100%);
+            min-height: 100vh;
+            color: #2d3748;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 0;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #5b8def 0%, #8b5cf6 50%, #c084fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #64748b;
+            font-size: 1.1rem;
+        }
+
+        /* 模式切换 */
+        .mode-switcher {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .mode-btn {
+            padding: 12px 32px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            background: #fff;
+            color: #64748b;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mode-btn:hover {
+            border-color: #5b8def;
+            color: #5b8def;
+            transform: translateY(-2px);
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, #5b8def 0%, #8b5cf6 100%);
+            border-color: transparent;
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(91, 141, 239, 0.4);
+        }
+
+        .mode-btn .icon {
+            font-size: 1.2rem;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 4px 24px rgba(91, 141, 239, 0.12), 0 1px 3px rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(91, 141, 239, 0.15);
+        }
+
+        .panel-title {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #1e293b;
+        }
+
+        .panel-title::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: linear-gradient(135deg, #5b8def 0%, #8b5cf6 100%);
+            border-radius: 2px;
+        }
+
+        /* 表单组 */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #475569;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .form-group input[type="text"],
+        .form-group input[type="number"],
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            background: #f8fafc;
+            color: #1e293b;
+            font-size: 1rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #5b8def;
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(91, 141, 239, 0.15);
+        }
+
+        /* 颜色输入组 */
+        .color-input-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 8px 12px;
+        }
+
+        .color-input-group input[type="color"] {
+            width: 36px;
+            height: 36px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: transparent;
+            padding: 0;
+        }
+
+        .color-input-group input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+
+        .color-input-group input[type="color"]::-webkit-color-swatch {
+            border-radius: 6px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .color-input-group input[type="text"] {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 8px;
+            font-family: monospace;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            color: #334155;
+        }
+
+        .color-input-group input[type="text"]:focus {
+            outline: none;
+        }
+
+        /* 小型颜色输入组 */
+        .color-input-group-small {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 4px 8px;
+        }
+
+        .color-input-group-small input[type="color"] {
+            width: 24px;
+            height: 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            background: transparent;
+            padding: 0;
+        }
+
+        .color-input-group-small input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+
+        .color-input-group-small input[type="color"]::-webkit-color-swatch {
+            border-radius: 3px;
+            border: 1px solid #d1d5db;
+        }
+
+        .color-input-group-small input[type="text"] {
+            width: 70px;
+            border: none;
+            background: transparent;
+            font-family: monospace;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: #334155;
+        }
+
+        /* 快速颜色选择 */
+        .quick-colors {
+            display: flex;
+            gap: 6px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .quick-color {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .quick-color:hover {
+            transform: scale(1.15);
+            border-color: #5b8def;
+            box-shadow: 0 4px 12px rgba(91, 141, 239, 0.3);
+        }
+
+        /* 尺寸预设 */
+        .size-presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .size-preset {
+            padding: 8px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            background: #f8fafc;
+            color: #64748b;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .size-preset:hover {
+            border-color: #5b8def;
+            color: #5b8def;
+            background: rgba(91, 141, 239, 0.05);
+        }
+
+        .size-preset.active {
+            background: linear-gradient(135deg, #5b8def 0%, #8b5cf6 100%);
+            border-color: transparent;
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(91, 141, 239, 0.35);
+        }
+
+        /* 自定义尺寸输入 */
+        .custom-size-inputs {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-top: 12px;
+            padding: 12px;
+            background: #f8fafc;
+            border-radius: 10px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .custom-size-inputs input {
+            width: 80px;
+            padding: 8px 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 0.95rem;
+            background: #fff;
+            color: #1e293b;
+        }
+
+        .custom-size-inputs input:focus {
+            outline: none;
+            border-color: #5b8def;
+        }
+
+        .custom-size-inputs span {
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        .link-size-btn {
+            width: 36px;
+            height: 36px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            background: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            font-size: 1.1rem;
+        }
+
+        .link-size-btn.active {
+            background: linear-gradient(135deg, #5b8def 0%, #8b5cf6 100%);
+            border-color: transparent;
+        }
+
+        .size-hint {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            margin-top: 6px;
+        }
+
+        /* 形状选项 */
+        .shape-options {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+
+        .shape-option {
+            aspect-ratio: 1;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            background: #f8fafc;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: all 0.2s ease;
+            padding: 10px;
+        }
+
+        .shape-option:hover {
+            border-color: #5b8def;
+            background: rgba(91, 141, 239, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .shape-option.active {
+            border-color: #5b8def;
+            background: linear-gradient(135deg, rgba(91, 141, 239, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            box-shadow: 0 0 0 3px rgba(91, 141, 239, 0.15);
+        }
+
+        .shape-option svg {
+            width: 30px;
+            height: 30px;
+            fill: #94a3b8;
+            transition: fill 0.2s;
+        }
+
+        .shape-option:hover svg,
+        .shape-option.active svg {
+            fill: #5b8def;
+        }
+
+        .shape-option span {
+            font-size: 0.7rem;
+            color: #94a3b8;
+            transition: color 0.2s;
+        }
+
+        .shape-option:hover span,
+        .shape-option.active span {
+            color: #5b8def;
+            font-weight: 500;
+        }
+
+        /* 滑块组 */
+        .slider-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .slider-group label {
+            min-width: 55px;
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+
+        .slider-group input[type="range"] {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: #e2e8f0;
+            -webkit-appearance: none;
+        }
+
+        .slider-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #5b8def 0%, #8b5cf6 100%);
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(91, 141, 239, 0.4);
+            transition: transform 0.15s;
+        }
+
+        .slider-group input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+
+        .slider-value {
+            min-width: 40px;
+            text-align: center;
+            background: linear-gradient(135deg, rgba(91, 141, 239, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            padding: 5px 8px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #5b8def;
+            border: 1px solid rgba(91, 141, 239, 0.2);
+        }
+
+        /* 上传区域 */
+        .upload-area {
+            border: 2px dashed #cbd5e1;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            background: #f8fafc;
+        }
+
+        .upload-area:hover {
+            border-color: #5b8def;
+            background: rgba(91, 141, 239, 0.03);
+            transform: scale(1.01);
+        }
+
+        .upload-area.has-image {
+            padding: 10px;
+        }
+
+        .upload-area img {
+            max-width: 100%;
+            max-height: 150px;
+            border-radius: 10px;
+        }
+
+        .upload-area input {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .upload-area p {
+            color: #64748b;
+        }
+
+        .remove-bg-btn {
+            margin-top: 10px;
+            padding: 8px 16px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            color: #dc2626;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: background 0.2s;
+        }
+
+        .remove-bg-btn:hover {
+            background: #fee2e2;
+        }
+
+        /* 标签页 */
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: 10px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px 16px;
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            color: #64748b;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .tab:hover {
+            color: #475569;
+        }
+
+        .tab.active {
+            background: #fff;
+            color: #5b8def;
+            box-shadow: 0 2px 8px rgba(91, 141, 239, 0.15);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-5px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 渐变选项 */
+        .gradient-options {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .gradient-option {
+            height: 40px;
+            border-radius: 10px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .gradient-option:hover {
+            transform: scale(1.08);
+        }
+
+        .gradient-option.active {
+            border-color: #5b8def;
+            box-shadow: 0 0 0 3px rgba(91, 141, 239, 0.2);
+        }
+
+        /* 字重选项 */
+        .font-weight-options {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .font-weight-option {
+            padding: 8px 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            background: #f8fafc;
+            color: #64748b;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+        }
+
+        .font-weight-option:hover {
+            border-color: #5b8def;
+            color: #5b8def;
+        }
+
+        .font-weight-option.active {
+            background: linear-gradient(135deg, #5b8def 0%, #8b5cf6 100%);
+            border-color: transparent;
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(91, 141, 239, 0.35);
+        }
+
+        /* 复选框组 */
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: #5b8def;
+        }
+
+        .checkbox-group label {
+            color: #475569;
+            font-weight: 500;
+            margin: 0;
+        }
+
+        /* 折叠面板 */
+        .collapsible {
+            background: #f8fafc;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+
+        .collapsible-header {
+            padding: 14px 16px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 500;
+            color: #334155;
+            user-select: none;
+            transition: background 0.2s;
+        }
+
+        .collapsible-header:hover {
+            background: rgba(91, 141, 239, 0.05);
+        }
+
+        .collapsible-header::after {
+            content: '▼';
+            font-size: 0.7rem;
+            color: #94a3b8;
+            transition: transform 0.3s ease;
+        }
+
+        .collapsible.open .collapsible-header::after {
+            transform: rotate(180deg);
+        }
+
+        .collapsible.open .collapsible-header {
+            border-bottom: 1px solid #e2e8f0;
+            background: rgba(91, 141, 239, 0.03);
+        }
+
+        .collapsible-content {
+            max-height: 0;
+            overflow: hidden;
+            background: #fff;
+            transition: max-height 0.35s ease, padding 0.35s ease;
+        }
+
+        .collapsible.open .collapsible-content {
+            max-height: 2000px;
+            padding: 16px;
+        }
+
+        /* 预设网格 */
+        .presets-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 8px;
+        }
+
+        .preset-item {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .preset-item:hover {
+            transform: scale(1.15);
+            border-color: #5b8def;
+        }
+
+        /* 预览区域 */
+        .preview-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .preview-container {
+            background: repeating-conic-gradient(#f1f5f9 0% 25%, #fff 0% 50%) 50% / 20px 20px;
+            border-radius: 16px;
+            padding: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 400px;
+            width: 100%;
+            margin-bottom: 25px;
+            border: 2px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+
+        .preview-container.wallpaper-mode {
+            min-height: 300px;
+        }
+
+        #previewCanvas {
+            max-width: 100%;
+            max-height: 350px;
+            box-shadow: 0 10px 40px rgba(91, 141, 239, 0.2), 0 4px 12px rgba(0, 0, 0, 0.1);
+            border-radius: 4px;
+            transition: box-shadow 0.3s ease;
+        }
+
+        /* 导出区域 */
+        .export-section {
+            width: 100%;
+        }
+
+        .export-formats {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .format-btn {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            background: #f8fafc;
+            color: #64748b;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .format-btn:hover {
+            border-color: #5b8def;
+            color: #5b8def;
+        }
+
+        .format-btn.active {
+            background: linear-gradient(135deg, rgba(91, 141, 239, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            border-color: #5b8def;
+            color: #5b8def;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .download-btn,
+        .copy-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.25s ease;
+        }
+
+        .download-btn {
+            background: linear-gradient(135deg, #5b8def 0%, #8b5cf6 100%);
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(91, 141, 239, 0.4);
+        }
+
+        .download-btn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(91, 141, 239, 0.5);
+        }
+
+        .download-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .copy-btn {
+            background: #fff;
+            color: #5b8def;
+            border: 2px solid #e2e8f0;
+        }
+
+        .copy-btn:hover:not(:disabled) {
+            border-color: #5b8def;
+            background: rgba(91, 141, 239, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .copy-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .copy-btn.success {
+            background: #d1fae5;
+            border-color: #6ee7b7;
+            color: #059669;
+        }
+
+        /* 字体上传 */
+        .font-upload-section {
+            margin-top: 12px;
+            padding: 12px;
+            background: #f8fafc;
+            border-radius: 10px;
+            border: 2px dashed #e2e8f0;
+        }
+
+        .font-upload-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px;
+            background: #fff;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            cursor: pointer;
+            color: #64748b;
+            font-size: 0.9rem;
+            width: 100%;
+            transition: all 0.2s ease;
+        }
+
+        .font-upload-btn:hover {
+            border-color: #5b8def;
+            color: #5b8def;
+        }
+
+        .custom-font-list {
+            margin-top: 10px;
+            max-height: 80px;
+            overflow-y: auto;
+        }
+
+        .custom-font-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 10px;
+            background: #fff;
+            border-radius: 6px;
+            margin-top: 6px;
+            font-size: 0.8rem;
+            border: 1px solid #e2e8f0;
+            color: #475569;
+        }
+
+        .custom-font-item button {
+            background: none;
+            border: none;
+            color: #dc2626;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 2px 6px;
+        }
+
+        /* 位置控制 */
+        .position-control-wrapper {
+            display: grid;
+            grid-template-columns: 120px 1fr;
+            gap: 15px;
+            padding: 15px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .text-position-area {
+            width: 120px;
+            height: 120px;
+            background: #fff;
+            border-radius: 10px;
+            position: relative;
+            cursor: crosshair;
+            border: 2px solid #e2e8f0;
+        }
+
+        .text-position-dot {
+            width: 14px;
+            height: 14px;
+            background: linear-gradient(135deg, #5b8def 0%, #8b5cf6 100%);
+            border-radius: 50%;
+            position: absolute;
+            transform: translate(-50%, -50%);
+            cursor: grab;
+            box-shadow: 0 2px 8px rgba(91, 141, 239, 0.5);
+            left: 50%;
+            top: 50%;
+            transition: box-shadow 0.2s;
+        }
+
+        .text-position-dot:hover {
+            box-shadow: 0 4px 12px rgba(91, 141, 239, 0.7);
+        }
+
+        .text-position-lines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .text-position-lines::before,
+        .text-position-lines::after {
+            content: '';
+            position: absolute;
+            background: #e2e8f0;
+        }
+
+        .text-position-lines::before {
+            width: 1px;
+            height: 100%;
+            left: 50%;
+        }
+
+        .text-position-lines::after {
+            width: 100%;
+            height: 1px;
+            top: 50%;
+        }
+
+        .position-info {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .position-coords {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .coord-box {
+            background: #fff;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            border: 1px solid #e2e8f0;
+            text-align: center;
+            color: #475569;
+        }
+
+        .coord-box span {
+            color: #5b8def;
+            font-weight: 600;
+        }
+
+        .reset-pos-btn {
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            background: #fff;
+            cursor: pointer;
+            font-size: 0.9rem;
+            color: #64748b;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .reset-pos-btn:hover {
+            border-color: #5b8def;
+            color: #5b8def;
+        }
+
+        /* 高亮区域 */
+        .highlight-section {
+            background: linear-gradient(135deg, #fef9e7 0%, #fef3c7 100%);
+            border: 2px solid #fbbf24;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 20px;
+        }
+
+        .highlight-section-title {
+            font-weight: 600;
+            color: #b45309;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .highlight-mode-selector {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .highlight-mode-btn {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #fbbf24;
+            border-radius: 8px;
+            background: #fff;
+            color: #b45309;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .highlight-mode-btn:hover {
+            background: #fef9e7;
+        }
+
+        .highlight-mode-btn.active {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            border-color: transparent;
+            color: #fff;
+        }
+
+        .highlight-preview {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 15px;
+            background: #fff;
+            border-radius: 10px;
+            min-height: 60px;
+            margin-bottom: 15px;
+            border: 2px solid #e5e7eb;
+        }
+
+        .highlight-char {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 32px;
+            height: 36px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 500;
+            border: 2px solid #e5e7eb;
+            background: #f9fafb;
+            transition: all 0.2s ease;
+            user-select: none;
+            position: relative;
+            color: #1f2937;
+        }
+
+        .highlight-char:hover {
+            border-color: #5b8def;
+            background: rgba(91, 141, 239, 0.1);
+            transform: scale(1.05);
+        }
+
+        .highlight-char.selected {
+            border-color: #5b8def;
+            background: #dbeafe;
+            box-shadow: 0 0 0 3px rgba(91, 141, 239, 0.2);
+        }
+
+        .highlight-char.has-highlight {
+            border-color: #f59e0b;
+            background: #fef3c7;
+        }
+
+        .highlight-char.has-highlight::after {
+            content: '✓';
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            width: 14px;
+            height: 14px;
+            background: #f59e0b;
+            color: #fff;
+            border-radius: 50%;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .highlight-char.newline-marker {
+            background: #fee2e2;
+            color: #dc2626;
+            font-size: 0.7rem;
+            min-width: 24px;
+            height: 24px;
+            cursor: default;
+            border-color: #fca5a5;
+        }
+
+        .highlight-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .highlight-color-row {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .highlight-color-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .highlight-color-item > label {
+            font-size: 0.85rem;
+            color: #92400e;
+            font-weight: 500;
+            margin: 0;
+        }
+
+        .highlight-sliders {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 8px;
+        }
+
+        .highlight-slider-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .highlight-slider-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .highlight-slider-item label {
+            font-size: 0.75rem;
+            color: #92400e;
+            margin: 0;
+            min-width: 50px;
+        }
+
+        .highlight-slider-item input[type="range"] {
+            flex: 1;
+            min-width: 50px;
+            height: 4px;
+        }
+
+        .highlight-slider-item .slider-value {
+            min-width: 32px;
+            padding: 3px 5px;
+            font-size: 0.7rem;
+        }
+
+        .highlight-position-section {
+            margin-top: 12px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 8px;
+            border: 1px dashed #fbbf24;
+        }
+
+        .highlight-position-title {
+            font-size: 0.85rem;
+            color: #92400e;
+            font-weight: 600;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .highlight-position-controls {
+            display: grid;
+            grid-template-columns: 80px 1fr;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .highlight-position-pad {
+            width: 80px;
+            height: 80px;
+            background: #fff;
+            border: 2px solid #fbbf24;
+            border-radius: 8px;
+            position: relative;
+            cursor: crosshair;
+        }
+
+        .highlight-position-dot {
+            width: 12px;
+            height: 12px;
+            background: #f59e0b;
+            border-radius: 50%;
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            cursor: grab;
+            box-shadow: 0 2px 8px rgba(245, 158, 11, 0.5);
+        }
+
+        .highlight-position-pad::before,
+        .highlight-position-pad::after {
+            content: '';
+            position: absolute;
+            background: #fde68a;
+        }
+
+        .highlight-position-pad::before {
+            width: 1px;
+            height: 100%;
+            left: 50%;
+        }
+
+        .highlight-position-pad::after {
+            width: 100%;
+            height: 1px;
+            top: 50%;
+        }
+
+        .highlight-offset-info {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .highlight-offset-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .highlight-offset-box {
+            flex: 1;
+            background: #fff;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            text-align: center;
+            border: 1px solid #fbbf24;
+            color: #475569;
+        }
+
+        .highlight-offset-box span {
+            color: #d97706;
+            font-weight: 600;
+        }
+
+        .highlight-reset-btn {
+            padding: 8px 12px;
+            background: #fff;
+            border: 1px solid #fbbf24;
+            border-radius: 6px;
+            color: #92400e;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .highlight-reset-btn:hover {
+            background: #fef3c7;
+        }
+
+        .highlight-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .highlight-btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .highlight-btn.primary {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: #fff;
+        }
+
+        .highlight-btn.primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+        }
+
+        .highlight-btn.secondary {
+            background: #fff;
+            color: #92400e;
+            border: 2px solid #fbbf24;
+        }
+
+        .highlight-btn.secondary:hover {
+            background: #fef3c7;
+        }
+
+        .highlight-btn.danger {
+            background: #fef2f2;
+            color: #dc2626;
+            border: 2px solid #fecaca;
+        }
+
+        .highlight-btn.danger:hover {
+            background: #fee2e2;
+        }
+
+        .highlight-group-info {
+            font-size: 0.8rem;
+            color: #92400e;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+
+        /* 设置滚动区域 */
+        .settings-scroll {
+            max-height: calc(100vh - 200px);
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        /* 壁纸专属样式 */
+        .wallpaper-section {
+            background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+            border: 2px solid #0ea5e9;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .wallpaper-section-title {
+            font-weight: 600;
+            color: #0369a1;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .wallpaper-presets {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .wallpaper-preset {
+            padding: 10px 8px;
+            border: 2px solid #7dd3fc;
+            border-radius: 8px;
+            background: #fff;
+            color: #0369a1;
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .wallpaper-preset:hover {
+            background: #e0f2fe;
+            transform: translateY(-2px);
+        }
+
+        .wallpaper-preset.active {
+            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+            border-color: transparent;
+            color: #fff;
+        }
+
+        .wallpaper-preset .size {
+            font-size: 0.65rem;
+            opacity: 0.8;
+            margin-top: 2px;
+        }
+
+        /* 图案选项 */
+        .pattern-options {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+
+        .pattern-option {
+            padding: 12px 8px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            background: #f8fafc;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .pattern-option:hover {
+            border-color: #5b8def;
+            background: rgba(91, 141, 239, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .pattern-option.active {
+            border-color: #5b8def;
+            background: linear-gradient(135deg, rgba(91, 141, 239, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+        }
+
+        .pattern-option .icon {
+            font-size: 1.5rem;
+            margin-bottom: 4px;
+        }
+
+        .pattern-option .name {
+            font-size: 0.75rem;
+            color: #64748b;
+        }
+
+        .pattern-option.active .name {
+            color: #5b8def;
+            font-weight: 500;
+        }
+
+        /* 滚动条 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #5b8def 0%, #8b5cf6 100%);
+            border-radius: 3px;
+        }
+
+        /* Toast提示 */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1e293b;
+            color: #fff;
+            padding: 14px 28px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .toast.success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+
+        .toast.error {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        /* 字重提示 */
+        .font-weight-hint {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-top: 8px;
+            padding: 8px 10px;
+            background: #fef9e7;
+            border-radius: 6px;
+            border: 1px solid #fde68a;
+        }
+
+        /* 隐藏类 */
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>✨ 文字图像生成器</h1>
+            <p>轻松创建独一无二的个性头像与壁纸</p>
+        </header>
+
+        <!-- 模式切换 -->
+        <div class="mode-switcher">
+            <button class="mode-btn active" data-mode="avatar">
+                <span class="icon">👤</span>
+                <span>头像模式</span>
+            </button>
+            <button class="mode-btn" data-mode="wallpaper">
+                <span class="icon">🖼️</span>
+                <span>壁纸模式</span>
+            </button>
+        </div>
+
+        <div class="main-content">
+            <!-- 设置面板 -->
+            <div class="panel">
+                <h2 class="panel-title">设置选项</h2>
+                <div class="settings-scroll">
+                    <!-- 文字输入 -->
+                    <div class="form-group">
+                        <label>输入文字</label>
+                        <textarea id="avatarText" maxlength="50" placeholder="请输入文字，支持换行...">头像</textarea>
+                        <div style="display: flex; justify-content: space-between; margin-top: 6px;">
+                            <span style="font-size: 0.8rem; color: #94a3b8;">支持换行，最多50个字符</span>
+                            <span id="charCount" style="font-size: 0.8rem; color: #94a3b8;">2/50</span>
+                        </div>
+                    </div>
+
+                    <!-- 壁纸尺寸预设（仅壁纸模式显示） -->
+                    <div class="wallpaper-section hidden" id="wallpaperSection">
+                        <div class="wallpaper-section-title">🖼️ 壁纸尺寸预设</div>
+                        <div class="wallpaper-presets" id="wallpaperPresets">
+                            <div class="wallpaper-preset active" data-w="1920" data-h="1080">
+                                <div>电脑</div>
+                                <div class="size">1920×1080</div>
+                            </div>
+                            <div class="wallpaper-preset" data-w="2560" data-h="1440">
+                                <div>2K</div>
+                                <div class="size">2560×1440</div>
+                            </div>
+                            <div class="wallpaper-preset" data-w="3840" data-h="2160">
+                                <div>4K</div>
+                                <div class="size">3840×2160</div>
+                            </div>
+                            <div class="wallpaper-preset" data-w="1080" data-h="1920">
+                                <div>手机</div>
+                                <div class="size">1080×1920</div>
+                            </div>
+                            <div class="wallpaper-preset" data-w="1284" data-h="2778">
+                                <div>iPhone</div>
+                                <div class="size">1284×2778</div>
+                            </div>
+                            <div class="wallpaper-preset" data-w="1440" data-h="3200">
+                                <div>Android</div>
+                                <div class="size">1440×3200</div>
+                            </div>
+                            <div class="wallpaper-preset" data-w="2048" data-h="2732">
+                                <div>iPad</div>
+                                <div class="size">2048×2732</div>
+                            </div>
+                            <div class="wallpaper-preset" data-w="1500" data-h="500">
+                                <div>Twitter</div>
+                                <div class="size">1500×500</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 快速预设配色 -->
+                    <div class="collapsible open">
+                        <div class="collapsible-header">快速预设配色</div>
+                        <div class="collapsible-content">
+                            <div class="presets-grid" id="presetsGrid"></div>
+                        </div>
+                    </div>
+
+                    <!-- 头像形状（仅头像模式显示） -->
+                    <div class="collapsible open" id="shapeSection">
+                        <div class="collapsible-header">头像形状</div>
+                        <div class="collapsible-content">
+                            <div class="shape-options">
+                                <div class="shape-option active" data-shape="circle">
+                                    <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45"/></svg>
+                                    <span>圆形</span>
+                                </div>
+                                <div class="shape-option" data-shape="rounded">
+                                    <svg viewBox="0 0 100 100"><rect x="5" y="5" width="90" height="90" rx="20"/></svg>
+                                    <span>圆角</span>
+                                </div>
+                                <div class="shape-option" data-shape="square">
+                                    <svg viewBox="0 0 100 100"><rect x="5" y="5" width="90" height="90"/></svg>
+                                    <span>正方形</span>
+                                </div>
+                                <div class="shape-option" data-shape="hexagon">
+                                    <svg viewBox="0 0 100 100"><polygon points="50,5 95,27.5 95,72.5 50,95 5,72.5 5,27.5"/></svg>
+                                    <span>六边形</span>
+                                </div>
+                                <div class="shape-option" data-shape="octagon">
+                                    <svg viewBox="0 0 100 100"><polygon points="30,5 70,5 95,30 95,70 70,95 30,95 5,70 5,30"/></svg>
+                                    <span>八边形</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 尺寸设置 -->
+                    <div class="collapsible open" id="sizeSection">
+                        <div class="collapsible-header" id="sizeHeader">头像尺寸</div>
+                        <div class="collapsible-content">
+                            <div class="size-presets" id="avatarSizePresets">
+                                <button class="size-preset" data-size="64">64</button>
+                                <button class="size-preset" data-size="128">128</button>
+                                <button class="size-preset active" data-size="256">256</button>
+                                <button class="size-preset" data-size="512">512</button>
+                                <button class="size-preset" data-size="1024">1024</button>
+                            </div>
+                            <div class="custom-size-inputs">
+                                <span>宽</span>
+                                <input type="number" id="customWidth" value="256" min="32" max="4096">
+                                <button class="link-size-btn active" id="linkSizeBtn">🔗</button>
+                                <span>高</span>
+                                <input type="number" id="customHeight" value="256" min="32" max="4096">
+                                <span style="font-size: 0.85rem;">px</span>
+                            </div>
+                            <div class="size-hint">尺寸范围：32 - 4096 像素</div>
+                        </div>
+                    </div>
+
+                    <!-- 背景设置 -->
+                    <div class="collapsible open">
+                        <div class="collapsible-header">背景设置</div>
+                        <div class="collapsible-content">
+                            <div class="tabs">
+                                <button class="tab active" data-tab="solidBg">纯色</button>
+                                <button class="tab" data-tab="gradientBg">渐变</button>
+                                <button class="tab" data-tab="imageBg">图片</button>
+                            </div>
+                            
+                            <div class="tab-content active" id="solidBg">
+                                <div class="color-input-group">
+                                    <input type="color" id="bgColor" value="#6366f1">
+                                    <input type="text" id="bgColorHex" value="#6366f1" maxlength="7">
+                                </div>
+                                <div class="quick-colors" id="bgQuickColors"></div>
+                            </div>
+                            
+                            <div class="tab-content" id="gradientBg">
+                                <div class="gradient-options" id="gradientOptions"></div>
+                                <div style="margin-top: 15px;">
+                                    <div style="display: flex; gap: 10px;">
+                                        <div class="color-input-group" style="flex: 1;">
+                                            <input type="color" id="gradientStart" value="#6366f1">
+                                            <input type="text" id="gradientStartHex" value="#6366f1" maxlength="7">
+                                        </div>
+                                        <div class="color-input-group" style="flex: 1;">
+                                            <input type="color" id="gradientEnd" value="#8b5cf6">
+                                            <input type="text" id="gradientEndHex" value="#8b5cf6" maxlength="7">
+                                        </div>
+                                    </div>
+                                    <div class="slider-group" style="margin-top: 12px;">
+                                        <label>角度</label>
+                                        <input type="range" id="gradientAngle" min="0" max="360" value="135">
+                                        <span class="slider-value" id="gradientAngleValue">135°</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="tab-content" id="imageBg">
+                                <div class="upload-area" id="uploadArea">
+                                    <div class="upload-icon">📁</div>
+                                    <p>点击或拖拽上传背景图片</p>
+                                    <input type="file" id="bgImageInput" accept="image/*">
+                                </div>
+                                <div id="imageControls" style="display: none; margin-top: 15px;">
+                                    <div class="slider-group">
+                                        <label>模糊</label>
+                                        <input type="range" id="imageBlur" min="0" max="20" value="0">
+                                        <span class="slider-value" id="imageBlurValue">0</span>
+                                    </div>
+                                    <div class="slider-group" style="margin-top: 10px;">
+                                        <label>暗度</label>
+                                        <input type="range" id="imageDarkness" min="0" max="80" value="0">
+                                        <span class="slider-value" id="imageDarknessValue">0%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 文字图案（仅壁纸模式显示） -->
+                    <div class="collapsible hidden" id="patternSection">
+                        <div class="collapsible-header">文字图案</div>
+                        <div class="collapsible-content">
+                            <div class="pattern-options">
+                                <div class="pattern-option active" data-pattern="center">
+                                    <div class="icon">🎯</div>
+                                    <div class="name">居中</div>
+                                </div>
+                                <div class="pattern-option" data-pattern="tile">
+                                    <div class="icon">🔲</div>
+                                    <div class="name">平铺</div>
+                                </div>
+                                <div class="pattern-option" data-pattern="diagonal">
+                                    <div class="icon">📐</div>
+                                    <div class="name">斜铺</div>
+                                </div>
+                                <div class="pattern-option" data-pattern="scatter">
+                                    <div class="icon">✨</div>
+                                    <div class="name">散落</div>
+                                </div>
+                            </div>
+                            <div class="form-group" style="margin-top: 15px;">
+                                <div class="slider-group">
+                                    <label>密度</label>
+                                    <input type="range" id="patternDensity" min="1" max="10" value="5">
+                                    <span class="slider-value" id="patternDensityValue">5</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <div class="slider-group">
+                                    <label>旋转</label>
+                                    <input type="range" id="patternRotation" min="-45" max="45" value="0">
+                                    <span class="slider-value" id="patternRotationValue">0°</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 文字设置 -->
+                    <div class="collapsible open">
+                        <div class="collapsible-header">文字设置</div>
+                        <div class="collapsible-content">
+                            <!-- 文字颜色 -->
+                            <div class="form-group">
+                                <label>文字颜色</label>
+                                <div class="tabs" style="margin-bottom: 12px;">
+                                    <button class="tab active" data-tab="solidText">纯色</button>
+                                    <button class="tab" data-tab="gradientText">渐变</button>
+                                </div>
+                                <div class="tab-content active" id="solidText">
+                                    <div class="color-input-group">
+                                        <input type="color" id="textColor" value="#ffffff">
+                                        <input type="text" id="textColorHex" value="#ffffff" maxlength="7">
+                                    </div>
+                                    <div class="quick-colors" id="textQuickColors"></div>
+                                </div>
+                                <div class="tab-content" id="gradientText">
+                                    <div style="display: flex; gap: 10px;">
+                                        <div class="color-input-group" style="flex: 1;">
+                                            <input type="color" id="textGradientStart" value="#ffffff">
+                                            <input type="text" id="textGradientStartHex" value="#ffffff" maxlength="7">
+                                        </div>
+                                        <div class="color-input-group" style="flex: 1;">
+                                            <input type="color" id="textGradientEnd" value="#a5b4fc">
+                                            <input type="text" id="textGradientEndHex" value="#a5b4fc" maxlength="7">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 字体样式 -->
+                            <div class="form-group">
+                                <label>字体样式</label>
+                                <select id="fontFamily">
+                                    <option value="Noto Sans SC">思源黑体</option>
+                                    <option value="Noto Serif SC">思源宋体</option>
+                                    <option value="SimHei">黑体</option>
+                                    <option value="SimSun">宋体</option>
+                                    <option value="Microsoft YaHei">微软雅黑</option>
+                                    <option value="KaiTi">楷体</option>
+                                    <option value="Arial">Arial</option>
+                                    <option value="Georgia">Georgia</option>
+                                </select>
+                                
+                                <div class="font-upload-section">
+                                    <label class="font-upload-btn">
+                                        <span>📤</span>
+                                        <span>上传自定义字体</span>
+                                        <input type="file" id="fontUpload" accept=".ttf,.otf,.woff,.woff2" style="display:none;">
+                                    </label>
+                                    <div class="custom-font-list" id="customFontList"></div>
+                                </div>
+                            </div>
+
+                            <!-- 字体粗细 -->
+                            <div class="form-group">
+                                <label>字体粗细</label>
+                                <div class="font-weight-options">
+                                    <button class="font-weight-option" data-weight="100">细</button>
+                                    <button class="font-weight-option" data-weight="400">常规</button>
+                                    <button class="font-weight-option" data-weight="500">中</button>
+                                    <button class="font-weight-option active" data-weight="700">粗</button>
+                                    <button class="font-weight-option" data-weight="900">特粗</button>
+                                </div>
+                                <div class="font-weight-hint">💡 部分字体可能不支持所有粗细</div>
+                            </div>
+
+                            <!-- 字体大小 -->
+                            <div class="form-group">
+                                <label>字体大小</label>
+                                <div class="slider-group">
+                                    <input type="range" id="fontSize" min="5" max="90" value="50">
+                                    <span class="slider-value" id="fontSizeValue">50%</span>
+                                </div>
+                            </div>
+
+                            <!-- 字符间距 -->
+                            <div class="form-group">
+                                <label>字符间距</label>
+                                <div class="slider-group">
+                                    <input type="range" id="letterSpacing" min="-10" max="30" value="0">
+                                    <span class="slider-value" id="letterSpacingValue">0</span>
+                                </div>
+                            </div>
+
+                            <!-- 行间距 -->
+                            <div class="form-group">
+                                <label>行间距</label>
+                                <div class="slider-group">
+                                    <input type="range" id="lineHeight" min="80" max="200" value="120">
+                                    <span class="slider-value" id="lineHeightValue">120%</span>
+                                </div>
+                            </div>
+
+                            <!-- 文字位置 -->
+                            <div class="form-group" id="textPositionGroup">
+                                <label>文字位置</label>
+                                <div class="position-control-wrapper">
+                                    <div class="text-position-area" id="textPositionArea">
+                                        <div class="text-position-lines"></div>
+                                        <div class="text-position-dot" id="textPositionDot"></div>
+                                    </div>
+                                    <div class="position-info">
+                                        <div class="position-coords">
+                                            <div class="coord-box">X: <span id="posXValue">0</span></div>
+                                            <div class="coord-box">Y: <span id="posYValue">0</span></div>
+                                        </div>
+                                        <button class="reset-pos-btn" id="resetPosBtn">
+                                            <span>🔄</span>
+                                            <span>重置位置</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 文字高亮（仅头像模式显示） -->
+                            <div class="highlight-section" id="highlightSection">
+                                <div class="highlight-section-title">🌟 文字高亮</div>
+                                
+                                <div class="highlight-mode-selector">
+                                    <button class="highlight-mode-btn active" data-mode="individual">独立模式</button>
+                                    <button class="highlight-mode-btn" data-mode="group">整体模式</button>
+                                </div>
+                                
+                                <div class="highlight-group-info" id="highlightModeInfo">
+                                    独立模式：每个字符单独添加高亮背景
+                                </div>
+                                
+                                <p style="font-size: 0.8rem; color: #92400e; margin-bottom: 8px;">点击选择要高亮的字符：</p>
+                                <div class="highlight-preview" id="highlightPreview"></div>
+                                
+                                <div class="highlight-controls">
+                                    <div class="highlight-color-row">
+                                        <div class="highlight-color-item">
+                                            <label>背景色</label>
+                                            <div class="color-input-group-small">
+                                                <input type="color" id="highlightBgColor" value="#fbbf24">
+                                                <input type="text" id="highlightBgColorHex" value="#fbbf24" maxlength="7">
+                                            </div>
+                                        </div>
+                                        <div class="highlight-color-item">
+                                            <label>文字色</label>
+                                            <div class="color-input-group-small">
+                                                <input type="color" id="highlightTextColor" value="#000000">
+                                                <input type="text" id="highlightTextColorHex" value="#000000" maxlength="7">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="highlight-sliders">
+                                        <div class="highlight-slider-row">
+                                            <div class="highlight-slider-item">
+                                                <label>圆角</label>
+                                                <input type="range" id="highlightRadius" min="0" max="20" value="4">
+                                                <span class="slider-value" id="highlightRadiusValue">4</span>
+                                            </div>
+                                            <div class="highlight-slider-item">
+                                                <label>外边距</label>
+                                                <input type="range" id="highlightMargin" min="0" max="20" value="0">
+                                                <span class="slider-value" id="highlightMarginValue">0</span>
+                                            </div>
+                                        </div>
+                                        <div class="highlight-slider-row">
+                                            <div class="highlight-slider-item">
+                                                <label>水平边距</label>
+                                                <input type="range" id="highlightPaddingH" min="0" max="20" value="4">
+                                                <span class="slider-value" id="highlightPaddingHValue">4</span>
+                                            </div>
+                                            <div class="highlight-slider-item">
+                                                <label>垂直边距</label>
+                                                <input type="range" id="highlightPaddingV" min="0" max="20" value="4">
+                                                <span class="slider-value" id="highlightPaddingVValue">4</span>
+                                            </div>
+                                        </div>
+                                        <div class="highlight-slider-row">
+                                            <div class="highlight-slider-item">
+                                                <label>水平偏移</label>
+                                                <input type="range" id="highlightOffsetX" min="-15" max="15" value="0">
+                                                <span class="slider-value" id="highlightOffsetXValue">0</span>
+                                            </div>
+                                            <div class="highlight-slider-item">
+                                                <label>垂直偏移</label>
+                                                <input type="range" id="highlightOffsetY" min="-15" max="15" value="0">
+                                                <span class="slider-value" id="highlightOffsetYValue">0</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- 高亮位置自由拖拽 -->
+                                    <div class="highlight-position-section">
+                                        <div class="highlight-position-title">
+                                            <span>🎯</span>
+                                            <span>高亮位置自由拖拽</span>
+                                        </div>
+                                        <div class="highlight-position-controls">
+                                            <div class="highlight-position-pad" id="highlightPositionPad">
+                                                <div class="highlight-position-dot" id="highlightPositionDot"></div>
+                                            </div>
+                                            <div class="highlight-offset-info">
+                                                <div class="highlight-offset-row">
+                                                    <div class="highlight-offset-box">X: <span id="hlOffsetXValue">0</span></div>
+                                                    <div class="highlight-offset-box">Y: <span id="hlOffsetYValue">0</span></div>
+                                                </div>
+                                                <button class="highlight-reset-btn" id="resetHlPosBtn">🔄 重置</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="highlight-actions">
+                                        <button class="highlight-btn primary" id="applyHighlightBtn">✨ 应用高亮</button>
+                                        <button class="highlight-btn secondary" id="selectAllBtn">全选</button>
+                                        <button class="highlight-btn secondary" id="deselectAllBtn">取消选择</button>
+                                        <button class="highlight-btn danger" id="clearHighlightsBtn">清除高亮</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 文字效果 -->
+                    <div class="collapsible">
+                        <div class="collapsible-header">文字效果</div>
+                        <div class="collapsible-content">
+                            <div class="checkbox-group" style="margin-bottom: 15px;">
+                                <input type="checkbox" id="textShadow">
+                                <label for="textShadow">文字阴影</label>
+                            </div>
+                            <div id="shadowControls" style="display: none;">
+                                <div class="slider-group">
+                                    <label>模糊</label>
+                                    <input type="range" id="shadowBlur" min="0" max="20" value="5">
+                                    <span class="slider-value" id="shadowBlurValue">5</span>
+                                </div>
+                                <div style="margin-top: 10px;">
+                                    <div class="color-input-group">
+                                        <input type="color" id="shadowColor" value="#000000">
+                                        <input type="text" id="shadowColorHex" value="#000000" maxlength="7">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="checkbox-group" style="margin-top: 15px;">
+                                <input type="checkbox" id="textStroke">
+                                <label for="textStroke">文字描边</label>
+                            </div>
+                            <div id="strokeControls" style="display: none;">
+                                <div class="slider-group" style="margin-top: 10px;">
+                                    <label>粗细</label>
+                                    <input type="range" id="strokeWidth" min="1" max="10" value="2">
+                                    <span class="slider-value" id="strokeWidthValue">2</span>
+                                </div>
+                                <div style="margin-top: 10px;">
+                                    <div class="color-input-group">
+                                        <input type="color" id="strokeColor" value="#000000">
+                                        <input type="text" id="strokeColorHex" value="#000000" maxlength="7">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 预览面板 -->
+            <div class="panel preview-section">
+                <h2 class="panel-title">预览</h2>
+                <div class="preview-container" id="previewContainer">
+                    <canvas id="previewCanvas"></canvas>
+                </div>
+                <div class="export-section">
+                    <div class="export-formats">
+                        <button class="format-btn active" data-format="png">PNG</button>
+                        <button class="format-btn" data-format="jpg">JPG</button>
+                        <button class="format-btn" data-format="webp">WebP</button>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="download-btn" id="downloadBtn">
+                            <span>📥</span>
+                            <span>下载图像</span>
+                        </button>
+                        <button class="copy-btn" id="copyBtn">
+                            <span>📋</span>
+                            <span>复制图像</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ==================== 配置常量 ====================
+        const CONFIG = {
+            RENDER: {
+                MIN_INTERVAL_MS: 16,  // 约60fps
+                MAX_PREVIEW_SIZE: 800
+            },
+            SIZE: {
+                MIN: 32,
+                MAX: 4096,
+                DEFAULT: 256
+            },
+            PATTERN: {
+                RANDOM_MULTIPLIER_X: 127.1,
+                RANDOM_MULTIPLIER_Y: 269.5,
+                RANDOM_SCALE: 43758.5453
+            }
+        };
+
+        const quickColors = [
+            '#000000', '#333333', '#666666', '#999999', '#cccccc', '#ffffff',
+            '#6366f1', '#8b5cf6', '#a855f7', '#d946ef', '#ec4899', '#f43f5e',
+            '#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', '#22c55e',
+            '#10b981', '#14b8a6', '#06b6d4', '#0ea5e9', '#3b82f6', '#1e3a5f'
+        ];
+
+        const presetColors = [
+            '#000000', '#333333', '#666666', '#999999', '#ffffff',
+            '#6366f1', '#8b5cf6', '#a855f7', '#d946ef', '#ec4899',
+            '#ef4444', '#f97316', '#f59e0b', '#84cc16', '#22c55e',
+            '#10b981', '#06b6d4', '#0ea5e9', '#3b82f6', '#1e40af'
+        ];
+
+        const gradients = [
+            ['#6366f1', '#8b5cf6'],
+            ['#f093fb', '#f5576c'],
+            ['#4facfe', '#00f2fe'],
+            ['#43e97b', '#38f9d7'],
+            ['#fa709a', '#fee140'],
+            ['#30cfd0', '#330867'],
+            ['#a8edea', '#fed6e3'],
+            ['#ff9a9e', '#fecfef'],
+            ['#ffecd2', '#fcb69f'],
+            ['#a18cd1', '#fbc2eb'],
+            ['#667eea', '#764ba2'],
+            ['#ff6b6b', '#feca57']
+        ];
+
+        // ==================== 状态管理 ====================
+        const avatarState = {
+            text: '头像',
+            shape: 'circle',
+            width: 256,
+            height: 256,
+            linkSize: true,
+            bgType: 'solid',
+            bgColor: '#6366f1',
+            gradientStart: '#6366f1',
+            gradientEnd: '#8b5cf6',
+            gradientAngle: 135,
+            bgImage: null,
+            imageBlur: 0,
+            imageDarkness: 0,
+            textColorType: 'solid',
+            textColor: '#ffffff',
+            textGradientStart: '#ffffff',
+            textGradientEnd: '#a5b4fc',
+            fontFamily: 'Noto Sans SC',
+            fontWeight: '700',
+            fontSize: 50,
+            letterSpacing: 0,
+            lineHeight: 120,
+            textOffsetX: 0,
+            textOffsetY: 0,
+            textShadow: false,
+            shadowBlur: 5,
+            shadowColor: '#000000',
+            textStroke: false,
+            strokeWidth: 2,
+            strokeColor: '#000000',
+            highlightMode: 'individual',
+            highlights: {},
+            highlightGroups: [],
+            highlightBgColor: '#fbbf24',
+            highlightTextColor: '#000000',
+            highlightRadius: 4,
+            highlightPaddingH: 4,
+            highlightPaddingV: 4,
+            highlightMargin: 0,
+            highlightOffsetX: 0,
+            highlightOffsetY: 0,
+            selectedChars: new Set()
+        };
+
+        const wallpaperState = {
+            text: '壁纸',
+            width: 1920,
+            height: 1080,
+            bgType: 'solid',
+            bgColor: '#6366f1',
+            gradientStart: '#6366f1',
+            gradientEnd: '#8b5cf6',
+            gradientAngle: 135,
+            bgImage: null,
+            imageBlur: 0,
+            imageDarkness: 0,
+            textColorType: 'solid',
+            textColor: '#ffffff',
+            textGradientStart: '#ffffff',
+            textGradientEnd: '#a5b4fc',
+            fontFamily: 'Noto Sans SC',
+            fontWeight: '700',
+            fontSize: 50,
+            letterSpacing: 0,
+            lineHeight: 120,
+            textOffsetX: 0,
+            textOffsetY: 0,
+            textShadow: false,
+            shadowBlur: 5,
+            shadowColor: '#000000',
+            textStroke: false,
+            strokeWidth: 2,
+            strokeColor: '#000000',
+            pattern: 'center',
+            patternDensity: 5,
+            patternRotation: 0
+        };
+
+        let currentMode = 'avatar';
+        let exportFormat = 'png';
+        let customFonts = [];
+
+        // ==================== 性能优化 ====================
+        let renderPending = false;
+        let lastRenderTime = 0;
+        let previewScale = 1;
+        let exportCanvas = null;
+        let exportCtx = null;
+
+        // 事件监听器清理函数存储
+        const cleanupFunctions = [];
+
+        // ==================== DOM元素 ====================
+        const canvas = document.getElementById('previewCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Canvas 上下文丢失处理
+        canvas.addEventListener('contextlost', (e) => {
+            e.preventDefault();
+            showToast('画布上下文丢失，请刷新页面', 'error');
+        });
+
+        canvas.addEventListener('contextrestored', () => {
+            render();
+        });
+
+        // ==================== 工具函数 ====================
+        function getState() {
+            return currentMode === 'avatar' ? avatarState : wallpaperState;
+        }
+
+        function clampSize(value, min = CONFIG.SIZE.MIN, max = CONFIG.SIZE.MAX, defaultValue = CONFIG.SIZE.DEFAULT) {
+            const parsed = parseInt(value, 10);
+            if (Number.isNaN(parsed)) {
+                return defaultValue;
+            }
+            return Math.max(min, Math.min(max, parsed));
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function normalizeColor(value) {
+            let v = String(value).trim();
+            if (!v.startsWith('#')) v = '#' + v;
+            
+            // 支持3位颜色简写
+            if (/^#[0-9A-Fa-f]{3}$/i.test(v)) {
+                v = '#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
+            }
+            
+            if (/^#[0-9A-Fa-f]{6}$/i.test(v)) {
+                return v.toLowerCase();
+            }
+            return null;
+        }
+
+        function showToast(msg, type = '') {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = 'toast ' + type + ' show';
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        function scheduleRender() {
+            if (renderPending) return;
+
+            const now = performance.now();
+            const timeSinceLastRender = now - lastRenderTime;
+
+            if (timeSinceLastRender >= CONFIG.RENDER.MIN_INTERVAL_MS) {
+                renderPending = true;
+                requestAnimationFrame(() => {
+                    renderPending = false;
+                    lastRenderTime = performance.now();
+                    render();
+                });
+            } else {
+                renderPending = true;
+                setTimeout(() => {
+                    renderPending = false;
+                    requestAnimationFrame(() => {
+                        lastRenderTime = performance.now();
+                        render();
+                    });
+                }, CONFIG.RENDER.MIN_INTERVAL_MS - timeSinceLastRender);
+            }
+        }
+
+        // ==================== 初始化 ====================
+        function init() {
+            generateQuickColors();
+            generateGradients();
+            generatePresets();
+            setupEventListeners();
+            setupTextPositionDrag();
+            setupHighlightPositionDrag();
+            updateHighlightPreview();
+            render();
+        }
+
+        // ==================== 模式切换 ====================
+        function switchMode(mode) {
+            currentMode = mode;
+            
+            document.querySelectorAll('.mode-btn').forEach(b => {
+                b.classList.toggle('active', b.dataset.mode === mode);
+            });
+            
+            const isWallpaper = mode === 'wallpaper';
+            
+            document.getElementById('wallpaperSection').classList.toggle('hidden', !isWallpaper);
+            document.getElementById('shapeSection').classList.toggle('hidden', isWallpaper);
+            document.getElementById('patternSection').classList.toggle('hidden', !isWallpaper);
+            
+            if (!isWallpaper) {
+                document.getElementById('patternSection').classList.remove('open');
+            } else {
+                document.getElementById('patternSection').classList.add('open');
+            }
+            
+            document.getElementById('avatarSizePresets').classList.toggle('hidden', isWallpaper);
+            document.getElementById('sizeHeader').textContent = isWallpaper ? '壁纸尺寸' : '头像尺寸';
+            document.getElementById('previewContainer').classList.toggle('wallpaper-mode', isWallpaper);
+            document.getElementById('highlightSection').classList.toggle('hidden', isWallpaper);
+            document.getElementById('linkSizeBtn').classList.toggle('hidden', isWallpaper);
+
+            const state = getState();
+            document.getElementById('avatarText').value = state.text;
+            document.getElementById('charCount').textContent = `${state.text.length}/50`;
+            document.getElementById('customWidth').value = state.width;
+            document.getElementById('customHeight').value = state.height;
+            document.getElementById('linkSizeBtn').classList.toggle('active', !isWallpaper && avatarState.linkSize);
+
+            syncUIFromState(state);
+            
+            if (!isWallpaper) {
+                updateHighlightPreview();
+            }
+            
+            render();
+        }
+
+        function syncUIFromState(state) {
+            document.getElementById('bgColor').value = state.bgColor;
+            document.getElementById('bgColorHex').value = state.bgColor;
+            document.getElementById('gradientStart').value = state.gradientStart;
+            document.getElementById('gradientStartHex').value = state.gradientStart;
+            document.getElementById('gradientEnd').value = state.gradientEnd;
+            document.getElementById('gradientEndHex').value = state.gradientEnd;
+            document.getElementById('gradientAngle').value = state.gradientAngle;
+            document.getElementById('gradientAngleValue').textContent = state.gradientAngle + '°';
+            document.getElementById('textColor').value = state.textColor;
+            document.getElementById('textColorHex').value = state.textColor;
+            document.getElementById('fontSize').value = state.fontSize;
+            document.getElementById('fontSizeValue').textContent = state.fontSize + '%';
+            document.getElementById('letterSpacing').value = state.letterSpacing;
+            document.getElementById('letterSpacingValue').textContent = state.letterSpacing;
+            document.getElementById('lineHeight').value = state.lineHeight;
+            document.getElementById('lineHeightValue').textContent = state.lineHeight + '%';
+
+            document.getElementById('textPositionDot').style.left = (state.textOffsetX / 100 + 0.5) * 100 + '%';
+            document.getElementById('textPositionDot').style.top = (state.textOffsetY / 100 + 0.5) * 100 + '%';
+            document.getElementById('posXValue').textContent = state.textOffsetX;
+            document.getElementById('posYValue').textContent = state.textOffsetY;
+        }
+
+        // ==================== 生成UI元素 ====================
+        function generateQuickColors() {
+            ['bgQuickColors', 'textQuickColors'].forEach((id, idx) => {
+                const container = document.getElementById(id);
+                quickColors.forEach(color => {
+                    const btn = document.createElement('div');
+                    btn.className = 'quick-color';
+                    btn.style.background = color;
+                    if (color === '#ffffff' || color === '#cccccc') {
+                        btn.style.border = '1px solid #e5e7eb';
+                    }
+                    btn.onclick = () => {
+                        const state = getState();
+                        if (idx === 0) {
+                            state.bgColor = color;
+                            document.getElementById('bgColor').value = color;
+                            document.getElementById('bgColorHex').value = color;
+                        } else {
+                            state.textColor = color;
+                            document.getElementById('textColor').value = color;
+                            document.getElementById('textColorHex').value = color;
+                        }
+                        scheduleRender();
+                    };
+                    container.appendChild(btn);
+                });
+            });
+        }
+
+        function generateGradients() {
+            const container = document.getElementById('gradientOptions');
+            gradients.forEach((g, i) => {
+                const btn = document.createElement('div');
+                btn.className = 'gradient-option' + (i === 0 ? ' active' : '');
+                btn.style.background = `linear-gradient(135deg, ${g[0]}, ${g[1]})`;
+                btn.onclick = () => {
+                    document.querySelectorAll('.gradient-option').forEach(el => el.classList.remove('active'));
+                    btn.classList.add('active');
+                    const state = getState();
+                    state.gradientStart = g[0];
+                    state.gradientEnd = g[1];
+                    document.getElementById('gradientStart').value = g[0];
+                    document.getElementById('gradientEnd').value = g[1];
+                    document.getElementById('gradientStartHex').value = g[0];
+                    document.getElementById('gradientEndHex').value = g[1];
+                    scheduleRender();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function generatePresets() {
+            const container = document.getElementById('presetsGrid');
+            presetColors.forEach(color => {
+                const item = document.createElement('div');
+                item.className = 'preset-item';
+                item.style.background = color;
+                if (color === '#ffffff') {
+                    item.style.border = '1px solid #e5e7eb';
+                }
+                item.onclick = () => {
+                    const state = getState();
+                    state.bgType = 'solid';
+                    state.bgColor = color;
+                    document.getElementById('bgColor').value = color;
+                    document.getElementById('bgColorHex').value = color;
+                    activateTab('solidBg');
+                    scheduleRender();
+                };
+                container.appendChild(item);
+            });
+        }
+
+        // ==================== Tab切换 ====================
+        function activateTab(tabId) {
+            const content = document.getElementById(tabId);
+            if (!content) return;
+            const parent = content.parentElement;
+            parent.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            parent.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            content.classList.add('active');
+            const tab = parent.querySelector(`[data-tab="${tabId}"]`);
+            if (tab) tab.classList.add('active');
+        }
+
+        // ==================== 高亮功能 ====================
+        function updateHighlightPreview() {
+            if (currentMode !== 'avatar') return;
+            
+            const container = document.getElementById('highlightPreview');
+            container.innerHTML = '';
+            let charIndex = 0;
+            
+            for (let i = 0; i < avatarState.text.length; i++) {
+                const char = avatarState.text[i];
+                if (char === '\n') {
+                    const marker = document.createElement('span');
+                    marker.className = 'highlight-char newline-marker';
+                    marker.textContent = '↵';
+                    container.appendChild(marker);
+                    charIndex++;
+                    continue;
+                }
+                
+                const charEl = document.createElement('span');
+                charEl.className = 'highlight-char';
+                charEl.textContent = char;
+                charEl.dataset.index = charIndex;
+                
+                if (avatarState.selectedChars.has(charIndex)) {
+                    charEl.classList.add('selected');
+                }
+                
+                if (avatarState.highlightMode === 'individual' && avatarState.highlights[charIndex]) {
+                    charEl.classList.add('has-highlight');
+                } else if (avatarState.highlightMode === 'group' && 
+                           avatarState.highlightGroups.some(g => charIndex >= g.startIdx && charIndex <= g.endIdx)) {
+                    charEl.classList.add('has-highlight');
+                }
+                
+                charEl.onclick = () => {
+                    const idx = parseInt(charEl.dataset.index, 10);
+                    if (avatarState.selectedChars.has(idx)) {
+                        avatarState.selectedChars.delete(idx);
+                    } else {
+                        avatarState.selectedChars.add(idx);
+                    }
+                    updateHighlightPreview();
+                };
+                
+                container.appendChild(charEl);
+                charIndex++;
+            }
+        }
+
+        function applyHighlight() {
+            if (avatarState.selectedChars.size === 0) {
+                return showToast('请先选择要高亮的文字', 'error');
+            }
+            
+            if (avatarState.highlightMode === 'individual') {
+                avatarState.selectedChars.forEach(idx => {
+                    avatarState.highlights[idx] = {
+                        bgColor: avatarState.highlightBgColor,
+                        textColor: avatarState.highlightTextColor
+                    };
+                });
+            } else {
+                const arr = Array.from(avatarState.selectedChars).sort((a, b) => a - b);
+                avatarState.highlightGroups = avatarState.highlightGroups.filter(g => 
+                    !arr.some(idx => idx >= g.startIdx && idx <= g.endIdx)
+                );
+                
+                let start = arr[0], end = arr[0];
+                for (let i = 1; i <= arr.length; i++) {
+                    if (i < arr.length && arr[i] === end + 1) {
+                        end = arr[i];
+                    } else {
+                        avatarState.highlightGroups.push({
+                            startIdx: start,
+                            endIdx: end,
+                            bgColor: avatarState.highlightBgColor,
+                            textColor: avatarState.highlightTextColor
+                        });
+                        if (i < arr.length) {
+                            start = arr[i];
+                            end = arr[i];
+                        }
+                    }
+                }
+            }
+            
+            avatarState.selectedChars.clear();
+            updateHighlightPreview();
+            scheduleRender();
+            showToast('高亮已应用！', 'success');
+        }
+
+        // ==================== 拖拽功能 ====================
+        function setupTextPositionDrag() {
+            const area = document.getElementById('textPositionArea');
+            const dot = document.getElementById('textPositionDot');
+            let dragging = false;
+
+            const update = e => {
+                const rect = area.getBoundingClientRect();
+                const cx = e.touches ? e.touches[0].clientX : e.clientX;
+                const cy = e.touches ? e.touches[0].clientY : e.clientY;
+                const x = Math.max(0, Math.min(1, (cx - rect.left) / rect.width));
+                const y = Math.max(0, Math.min(1, (cy - rect.top) / rect.height));
+                
+                const state = getState();
+                state.textOffsetX = Math.round((x - 0.5) * 100);
+                state.textOffsetY = Math.round((y - 0.5) * 100);
+                
+                dot.style.left = x * 100 + '%';
+                dot.style.top = y * 100 + '%';
+                document.getElementById('posXValue').textContent = state.textOffsetX;
+                document.getElementById('posYValue').textContent = state.textOffsetY;
+                
+                scheduleRender();
+            };
+
+            const onMouseMove = e => { if (dragging) { e.preventDefault(); update(e); } };
+            const onMouseUp = () => { dragging = false; };
+            const onTouchMove = e => { if (dragging) { e.preventDefault(); update(e); } };
+            const onTouchEnd = () => { dragging = false; };
+
+            area.addEventListener('mousedown', e => { dragging = true; update(e); });
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+            area.addEventListener('touchstart', e => { dragging = true; e.preventDefault(); update(e); });
+            document.addEventListener('touchmove', onTouchMove, { passive: false });
+            document.addEventListener('touchend', onTouchEnd);
+
+            // 存储清理函数
+            cleanupFunctions.push(() => {
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', onMouseUp);
+                document.removeEventListener('touchmove', onTouchMove);
+                document.removeEventListener('touchend', onTouchEnd);
+            });
+        }
+
+        function setupHighlightPositionDrag() {
+            const pad = document.getElementById('highlightPositionPad');
+            const dot = document.getElementById('highlightPositionDot');
+            let dragging = false;
+
+            const update = e => {
+                const rect = pad.getBoundingClientRect();
+                const cx = e.touches ? e.touches[0].clientX : e.clientX;
+                const cy = e.touches ? e.touches[0].clientY : e.clientY;
+                const x = Math.max(0, Math.min(1, (cx - rect.left) / rect.width));
+                const y = Math.max(0, Math.min(1, (cy - rect.top) / rect.height));
+                
+                avatarState.highlightOffsetX = Math.round((x - 0.5) * 30);
+                avatarState.highlightOffsetY = Math.round((y - 0.5) * 30);
+                
+                dot.style.left = x * 100 + '%';
+                dot.style.top = y * 100 + '%';
+                document.getElementById('hlOffsetXValue').textContent = avatarState.highlightOffsetX;
+                document.getElementById('hlOffsetYValue').textContent = avatarState.highlightOffsetY;
+                document.getElementById('highlightOffsetX').value = avatarState.highlightOffsetX;
+                document.getElementById('highlightOffsetY').value = avatarState.highlightOffsetY;
+                document.getElementById('highlightOffsetXValue').textContent = avatarState.highlightOffsetX;
+                document.getElementById('highlightOffsetYValue').textContent = avatarState.highlightOffsetY;
+                
+                scheduleRender();
+            };
+
+            const onMouseMove = e => { if (dragging) { e.preventDefault(); update(e); } };
+            const onMouseUp = () => { dragging = false; };
+            const onTouchMove = e => { if (dragging) { e.preventDefault(); update(e); } };
+            const onTouchEnd = () => { dragging = false; };
+
+            pad.addEventListener('mousedown', e => { dragging = true; update(e); });
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+            pad.addEventListener('touchstart', e => { dragging = true; e.preventDefault(); update(e); });
+            document.addEventListener('touchmove', onTouchMove, { passive: false });
+            document.addEventListener('touchend', onTouchEnd);
+
+            // 存储清理函数
+            cleanupFunctions.push(() => {
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', onMouseUp);
+                document.removeEventListener('touchmove', onTouchMove);
+                document.removeEventListener('touchend', onTouchEnd);
+            });
+        }
+
+        // ==================== 颜色输入辅助 ====================
+        function setupColorInput(colorId, hexId, cb) {
+            const c = document.getElementById(colorId);
+            const h = document.getElementById(hexId);
+            if (!c || !h) return;
+            
+            c.oninput = e => {
+                h.value = e.target.value;
+                cb(e.target.value);
+            };
+            
+            h.oninput = e => {
+                const normalized = normalizeColor(e.target.value);
+                if (normalized) {
+                    c.value = normalized;
+                    h.value = normalized;
+                    cb(normalized);
+                }
+            };
+        }
+
+        // ==================== 滑块辅助函数 ====================
+        function setupSlider(id, stateKey, suffix = '', stateGetter = getState) {
+            const slider = document.getElementById(id);
+            const valueDisplay = document.getElementById(id + 'Value');
+            if (!slider || !valueDisplay) return;
+            
+            slider.oninput = e => {
+                const state = typeof stateGetter === 'function' ? stateGetter() : stateGetter;
+                state[stateKey] = parseInt(e.target.value, 10);
+                valueDisplay.textContent = state[stateKey] + suffix;
+                scheduleRender();
+            };
+        }
+
+        // ==================== 自定义字体管理 ====================
+        function updateCustomFontList() {
+            const container = document.getElementById('customFontList');
+            container.innerHTML = '';
+            
+            customFonts.forEach(f => {
+                const item = document.createElement('div');
+                item.className = 'custom-font-item';
+                
+                const span = document.createElement('span');
+                span.textContent = f.displayName;
+                
+                const btn = document.createElement('button');
+                btn.textContent = '✕';
+                btn.onclick = () => removeCustomFont(f.name);
+                
+                item.appendChild(span);
+                item.appendChild(btn);
+                container.appendChild(item);
+            });
+        }
+
+        function removeCustomFont(name) {
+            customFonts = customFonts.filter(f => f.name !== name);
+            const sel = document.getElementById('fontFamily');
+            const opt = sel.querySelector(`option[value="${name}"]`);
+            if (opt) opt.remove();
+            if (getState().fontFamily === name) {
+                getState().fontFamily = 'Noto Sans SC';
+                sel.value = 'Noto Sans SC';
+            }
+            updateCustomFontList();
+            scheduleRender();
+        }
+
+        // ==================== 图片加载 ====================
+        function loadImage(file) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                const img = new Image();
+                img.onload = () => {
+                    // 清理旧图片引用
+                    const state = getState();
+                    if (state.bgImage) {
+                        state.bgImage = null;
+                    }
+                    state.bgImage = img;
+                    
+                    const uploadArea = document.getElementById('uploadArea');
+                    uploadArea.innerHTML = '';
+                    uploadArea.classList.add('has-image');
+                    
+                    const imgEl = document.createElement('img');
+                    imgEl.src = e.target.result;
+                    imgEl.alt = 'Background';
+                    uploadArea.appendChild(imgEl);
+                    
+                    const removeBtn = document.createElement('button');
+                    removeBtn.className = 'remove-bg-btn';
+                    removeBtn.textContent = '移除图片';
+                    removeBtn.onclick = (ev) => {
+                        ev.stopPropagation();
+                        removeBgImage();
+                    };
+                    uploadArea.appendChild(removeBtn);
+                    
+                    document.getElementById('imageControls').style.display = 'block';
+                    scheduleRender();
+                };
+                img.onerror = () => {
+                    showToast('图片加载失败', 'error');
+                };
+                img.src = e.target.result;
+            };
+            reader.onerror = () => {
+                showToast('读取文件失败', 'error');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeBgImage() {
+            const state = getState();
+            state.bgImage = null;
+            
+            const uploadArea = document.getElementById('uploadArea');
+            uploadArea.innerHTML = '';
+            uploadArea.classList.remove('has-image');
+            
+            const iconDiv = document.createElement('div');
+            iconDiv.className = 'upload-icon';
+            iconDiv.textContent = '📁';
+            uploadArea.appendChild(iconDiv);
+            
+            const pEl = document.createElement('p');
+            pEl.textContent = '点击或拖拽上传背景图片';
+            uploadArea.appendChild(pEl);
+            
+            const inputEl = document.createElement('input');
+            inputEl.type = 'file';
+            inputEl.id = 'bgImageInput';
+            inputEl.accept = 'image/*';
+            inputEl.onchange = e => {
+                if (e.target.files[0]) loadImage(e.target.files[0]);
+            };
+            uploadArea.appendChild(inputEl);
+            
+            document.getElementById('imageControls').style.display = 'none';
+            scheduleRender();
+        }
+
+        // ==================== 事件监听 ====================
+        function setupEventListeners() {
+            // 模式切换
+            document.querySelectorAll('.mode-btn').forEach(b => {
+                b.onclick = () => switchMode(b.dataset.mode);
+            });
+
+            // 壁纸预设
+            document.querySelectorAll('.wallpaper-preset').forEach(p => {
+                p.onclick = () => {
+                    document.querySelectorAll('.wallpaper-preset').forEach(x => x.classList.remove('active'));
+                    p.classList.add('active');
+                    wallpaperState.width = parseInt(p.dataset.w, 10);
+                    wallpaperState.height = parseInt(p.dataset.h, 10);
+                    document.getElementById('customWidth').value = wallpaperState.width;
+                    document.getElementById('customHeight').value = wallpaperState.height;
+                    scheduleRender();
+                };
+            });
+
+            // 图案选项
+            document.querySelectorAll('.pattern-option').forEach(p => {
+                p.onclick = () => {
+                    document.querySelectorAll('.pattern-option').forEach(x => x.classList.remove('active'));
+                    p.classList.add('active');
+                    wallpaperState.pattern = p.dataset.pattern;
+                    scheduleRender();
+                };
+            });
+
+            // 图案密度
+            document.getElementById('patternDensity').oninput = e => {
+                wallpaperState.patternDensity = parseInt(e.target.value, 10);
+                document.getElementById('patternDensityValue').textContent = wallpaperState.patternDensity;
+                scheduleRender();
+            };
+
+            // 图案旋转
+            document.getElementById('patternRotation').oninput = e => {
+                wallpaperState.patternRotation = parseInt(e.target.value, 10);
+                document.getElementById('patternRotationValue').textContent = wallpaperState.patternRotation + '°';
+                scheduleRender();
+            };
+
+            // 文字输入
+            document.getElementById('avatarText').oninput = e => {
+                const state = getState();
+                state.text = e.target.value || ' ';
+                document.getElementById('charCount').textContent = `${e.target.value.length}/50`;
+                
+                if (currentMode === 'avatar') {
+                    avatarState.highlights = {};
+                    avatarState.highlightGroups = [];
+                    avatarState.selectedChars.clear();
+                    updateHighlightPreview();
+                }
+                
+                scheduleRender();
+            };
+
+            // 形状选择
+            document.querySelectorAll('.shape-option').forEach(o => {
+                o.onclick = () => {
+                    document.querySelectorAll('.shape-option').forEach(x => x.classList.remove('active'));
+                    o.classList.add('active');
+                    avatarState.shape = o.dataset.shape;
+                    scheduleRender();
+                };
+            });
+
+            // 尺寸预设
+            document.querySelectorAll('.size-preset').forEach(p => {
+                p.onclick = () => {
+                    document.querySelectorAll('.size-preset').forEach(x => x.classList.remove('active'));
+                    p.classList.add('active');
+                    const s = parseInt(p.dataset.size, 10);
+                    avatarState.width = avatarState.height = s;
+                    document.getElementById('customWidth').value = s;
+                    document.getElementById('customHeight').value = s;
+                    scheduleRender();
+                };
+            });
+
+            // 自定义尺寸
+            const cw = document.getElementById('customWidth');
+            const ch = document.getElementById('customHeight');
+            
+            document.getElementById('linkSizeBtn').onclick = function() {
+                avatarState.linkSize = !avatarState.linkSize;
+                this.classList.toggle('active', avatarState.linkSize);
+            };
+
+            cw.oninput = e => {
+                const v = clampSize(e.target.value);
+                e.target.value = v;
+                const state = getState();
+                state.width = v;
+                if (currentMode === 'avatar' && avatarState.linkSize) {
+                    state.height = v;
+                    ch.value = v;
+                }
+                document.querySelectorAll('.size-preset, .wallpaper-preset').forEach(p => p.classList.remove('active'));
+                scheduleRender();
+            };
+
+            ch.oninput = e => {
+                const v = clampSize(e.target.value);
+                e.target.value = v;
+                const state = getState();
+                state.height = v;
+                if (currentMode === 'avatar' && avatarState.linkSize) {
+                    state.width = v;
+                    cw.value = v;
+                }
+                document.querySelectorAll('.size-preset, .wallpaper-preset').forEach(p => p.classList.remove('active'));
+                scheduleRender();
+            };
+
+            // 背景Tab
+            document.querySelectorAll('[data-tab="solidBg"], [data-tab="gradientBg"], [data-tab="imageBg"]').forEach(t => {
+                t.onclick = function() {
+                    const p = this.closest('.collapsible-content');
+                    p.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+                    p.querySelectorAll('.tab-content').forEach(x => x.classList.remove('active'));
+                    this.classList.add('active');
+                    document.getElementById(this.dataset.tab).classList.add('active');
+                    
+                    const state = getState();
+                    state.bgType = this.dataset.tab === 'solidBg' ? 'solid' : 
+                                   this.dataset.tab === 'gradientBg' ? 'gradient' : 'image';
+                    scheduleRender();
+                };
+            });
+
+            // 文字颜色Tab
+            document.querySelectorAll('[data-tab="solidText"], [data-tab="gradientText"]').forEach(t => {
+                t.onclick = function() {
+                    const p = this.closest('.form-group');
+                    p.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+                    p.querySelectorAll('.tab-content').forEach(x => x.classList.remove('active'));
+                    this.classList.add('active');
+                    document.getElementById(this.dataset.tab).classList.add('active');
+                    
+                    const state = getState();
+                    state.textColorType = this.dataset.tab === 'solidText' ? 'solid' : 'gradient';
+                    scheduleRender();
+                };
+            });
+
+            // 颜色输入
+            setupColorInput('bgColor', 'bgColorHex', v => { getState().bgColor = v; scheduleRender(); });
+            setupColorInput('gradientStart', 'gradientStartHex', v => { getState().gradientStart = v; scheduleRender(); });
+            setupColorInput('gradientEnd', 'gradientEndHex', v => { getState().gradientEnd = v; scheduleRender(); });
+            setupColorInput('textColor', 'textColorHex', v => { getState().textColor = v; scheduleRender(); });
+            setupColorInput('textGradientStart', 'textGradientStartHex', v => { getState().textGradientStart = v; scheduleRender(); });
+            setupColorInput('textGradientEnd', 'textGradientEndHex', v => { getState().textGradientEnd = v; scheduleRender(); });
+            setupColorInput('shadowColor', 'shadowColorHex', v => { getState().shadowColor = v; scheduleRender(); });
+            setupColorInput('strokeColor', 'strokeColorHex', v => { getState().strokeColor = v; scheduleRender(); });
+            setupColorInput('highlightBgColor', 'highlightBgColorHex', v => { avatarState.highlightBgColor = v; });
+            setupColorInput('highlightTextColor', 'highlightTextColorHex', v => { avatarState.highlightTextColor = v; });
+
+            // 渐变角度
+            document.getElementById('gradientAngle').oninput = e => {
+                getState().gradientAngle = parseInt(e.target.value, 10);
+                document.getElementById('gradientAngleValue').textContent = getState().gradientAngle + '°';
+                scheduleRender();
+            };
+
+            // 背景图片上传
+            const uploadArea = document.getElementById('uploadArea');
+            const bgInput = document.getElementById('bgImageInput');
+            
+            uploadArea.onclick = (e) => {
+                if (e.target === uploadArea || e.target.tagName !== 'BUTTON') {
+                    const input = document.getElementById('bgImageInput');
+                    if (input) input.click();
+                }
+            };
+            uploadArea.ondragover = e => { e.preventDefault(); uploadArea.style.borderColor = '#5b8def'; };
+            uploadArea.ondragleave = () => uploadArea.style.borderColor = '#cbd5e1';
+            uploadArea.ondrop = e => {
+                e.preventDefault();
+                uploadArea.style.borderColor = '#cbd5e1';
+                const f = e.dataTransfer.files[0];
+                if (f && f.type.startsWith('image/')) loadImage(f);
+            };
+            bgInput.onchange = e => { if (e.target.files[0]) loadImage(e.target.files[0]); };
+
+            // 图片效果
+            document.getElementById('imageBlur').oninput = e => {
+                getState().imageBlur = parseInt(e.target.value, 10);
+                document.getElementById('imageBlurValue').textContent = getState().imageBlur;
+                scheduleRender();
+            };
+
+            document.getElementById('imageDarkness').oninput = e => {
+                getState().imageDarkness = parseInt(e.target.value, 10);
+                document.getElementById('imageDarknessValue').textContent = getState().imageDarkness + '%';
+                scheduleRender();
+            };
+
+            // 字体选择
+            document.getElementById('fontFamily').onchange = e => {
+                getState().fontFamily = e.target.value;
+                scheduleRender();
+            };
+
+            // 字体上传
+            document.getElementById('fontUpload').onchange = e => {
+                const f = e.target.files[0];
+                if (f) {
+                    const name = f.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9\u4e00-\u9fa5]/g, '') || 'CustomFont';
+                    const reader = new FileReader();
+                    reader.onload = ev => {
+                        new FontFace(name, ev.target.result).load().then(face => {
+                            document.fonts.add(face);
+                            customFonts.push({ name, displayName: f.name.replace(/\.[^/.]+$/, '') });
+                            const sel = document.getElementById('fontFamily');
+                            const opt = document.createElement('option');
+                            opt.value = name;
+                            opt.textContent = f.name.replace(/\.[^/.]+$/, '') + ' (自定义)';
+                            sel.appendChild(opt);
+                            sel.value = name;
+                            getState().fontFamily = name;
+                            updateCustomFontList();
+                            showToast('字体已添加', 'success');
+                            scheduleRender();
+                        }).catch(err => {
+                            console.error('字体加载失败:', err);
+                            showToast('字体加载失败，请检查字体文件格式', 'error');
+                        });
+                    };
+                    reader.onerror = () => {
+                        showToast('读取字体文件失败', 'error');
+                    };
+                    reader.readAsArrayBuffer(f);
+                }
+                e.target.value = '';
+            };
+
+            // 字重选择
+            document.querySelectorAll('.font-weight-option').forEach(o => {
+                o.onclick = () => {
+                    document.querySelectorAll('.font-weight-option').forEach(x => x.classList.remove('active'));
+                    o.classList.add('active');
+                    getState().fontWeight = o.dataset.weight;
+                    scheduleRender();
+                };
+            });
+
+            // 字体大小
+            document.getElementById('fontSize').oninput = e => {
+                getState().fontSize = parseInt(e.target.value, 10);
+                document.getElementById('fontSizeValue').textContent = getState().fontSize + '%';
+                scheduleRender();
+            };
+
+            // 字符间距
+            document.getElementById('letterSpacing').oninput = e => {
+                getState().letterSpacing = parseInt(e.target.value, 10);
+                document.getElementById('letterSpacingValue').textContent = getState().letterSpacing;
+                scheduleRender();
+            };
+
+            // 行间距
+            document.getElementById('lineHeight').oninput = e => {
+                getState().lineHeight = parseInt(e.target.value, 10);
+                document.getElementById('lineHeightValue').textContent = getState().lineHeight + '%';
+                scheduleRender();
+            };
+
+            // 重置位置
+            document.getElementById('resetPosBtn').onclick = () => {
+                const state = getState();
+                state.textOffsetX = state.textOffsetY = 0;
+                document.getElementById('textPositionDot').style.left = '50%';
+                document.getElementById('textPositionDot').style.top = '50%';
+                document.getElementById('posXValue').textContent = 0;
+                document.getElementById('posYValue').textContent = 0;
+                scheduleRender();
+            };
+
+            // 重置高亮位置
+            document.getElementById('resetHlPosBtn').onclick = () => {
+                avatarState.highlightOffsetX = avatarState.highlightOffsetY = 0;
+                document.getElementById('highlightPositionDot').style.left = '50%';
+                document.getElementById('highlightPositionDot').style.top = '50%';
+                document.getElementById('hlOffsetXValue').textContent = 0;
+                document.getElementById('hlOffsetYValue').textContent = 0;
+                document.getElementById('highlightOffsetX').value = 0;
+                document.getElementById('highlightOffsetY').value = 0;
+                document.getElementById('highlightOffsetXValue').textContent = 0;
+                document.getElementById('highlightOffsetYValue').textContent = 0;
+                scheduleRender();
+            };
+
+            // 高亮模式切换
+            document.querySelectorAll('.highlight-mode-btn').forEach(b => {
+                b.onclick = () => {
+                    document.querySelectorAll('.highlight-mode-btn').forEach(x => x.classList.remove('active'));
+                    b.classList.add('active');
+                    avatarState.highlightMode = b.dataset.mode;
+                    document.getElementById('highlightModeInfo').textContent = 
+                        avatarState.highlightMode === 'individual' 
+                            ? '独立模式：每个字符单独添加高亮背景' 
+                            : '整体模式：选中的连续字符共用一个高亮背景';
+                    updateHighlightPreview();
+                    scheduleRender();
+                };
+            });
+
+            // 高亮操作按钮
+            document.getElementById('applyHighlightBtn').onclick = applyHighlight;
+            
+            document.getElementById('selectAllBtn').onclick = () => {
+                avatarState.selectedChars.clear();
+                for (let i = 0; i < avatarState.text.length; i++) {
+                    if (avatarState.text[i] !== '\n') {
+                        avatarState.selectedChars.add(i);
+                    }
+                }
+                updateHighlightPreview();
+            };
+            
+            document.getElementById('deselectAllBtn').onclick = () => {
+                avatarState.selectedChars.clear();
+                updateHighlightPreview();
+            };
+            
+            document.getElementById('clearHighlightsBtn').onclick = () => {
+                avatarState.highlights = {};
+                avatarState.highlightGroups = [];
+                avatarState.selectedChars.clear();
+                updateHighlightPreview();
+                scheduleRender();
+                showToast('已清除所有高亮', 'success');
+            };
+
+            // 高亮滑块
+            document.getElementById('highlightRadius').oninput = e => {
+                avatarState.highlightRadius = parseInt(e.target.value, 10);
+                document.getElementById('highlightRadiusValue').textContent = avatarState.highlightRadius;
+                scheduleRender();
+            };
+
+            document.getElementById('highlightPaddingH').oninput = e => {
+                avatarState.highlightPaddingH = parseInt(e.target.value, 10);
+                document.getElementById('highlightPaddingHValue').textContent = avatarState.highlightPaddingH;
+                scheduleRender();
+            };
+
+            document.getElementById('highlightPaddingV').oninput = e => {
+                avatarState.highlightPaddingV = parseInt(e.target.value, 10);
+                document.getElementById('highlightPaddingVValue').textContent = avatarState.highlightPaddingV;
+                scheduleRender();
+            };
+
+            document.getElementById('highlightMargin').oninput = e => {
+                avatarState.highlightMargin = parseInt(e.target.value, 10);
+                document.getElementById('highlightMarginValue').textContent = avatarState.highlightMargin;
+                scheduleRender();
+            };
+
+            document.getElementById('highlightOffsetX').oninput = e => {
+                avatarState.highlightOffsetX = parseInt(e.target.value, 10);
+                document.getElementById('highlightOffsetXValue').textContent = avatarState.highlightOffsetX;
+                document.getElementById('highlightPositionDot').style.left = ((avatarState.highlightOffsetX / 30 + 0.5) * 100) + '%';
+                document.getElementById('hlOffsetXValue').textContent = avatarState.highlightOffsetX;
+                scheduleRender();
+            };
+
+            document.getElementById('highlightOffsetY').oninput = e => {
+                avatarState.highlightOffsetY = parseInt(e.target.value, 10);
+                document.getElementById('highlightOffsetYValue').textContent = avatarState.highlightOffsetY;
+                document.getElementById('highlightPositionDot').style.top = ((avatarState.highlightOffsetY / 30 + 0.5) * 100) + '%';
+                document.getElementById('hlOffsetYValue').textContent = avatarState.highlightOffsetY;
+                scheduleRender();
+            };
+
+            // 文字效果
+            document.getElementById('textShadow').onchange = e => {
+                getState().textShadow = e.target.checked;
+                document.getElementById('shadowControls').style.display = e.target.checked ? 'block' : 'none';
+                scheduleRender();
+            };
+
+            document.getElementById('shadowBlur').oninput = e => {
+                getState().shadowBlur = parseInt(e.target.value, 10);
+                document.getElementById('shadowBlurValue').textContent = getState().shadowBlur;
+                scheduleRender();
+            };
+
+            document.getElementById('textStroke').onchange = e => {
+                getState().textStroke = e.target.checked;
+                document.getElementById('strokeControls').style.display = e.target.checked ? 'block' : 'none';
+                scheduleRender();
+            };
+
+            document.getElementById('strokeWidth').oninput = e => {
+                getState().strokeWidth = parseInt(e.target.value, 10);
+                document.getElementById('strokeWidthValue').textContent = getState().strokeWidth;
+                scheduleRender();
+            };
+
+            // 导出格式
+            document.querySelectorAll('.format-btn').forEach(b => {
+                b.onclick = () => {
+                    document.querySelectorAll('.format-btn').forEach(x => x.classList.remove('active'));
+                    b.classList.add('active');
+                    exportFormat = b.dataset.format;
+                };
+            });
+
+            // 下载和复制
+            document.getElementById('downloadBtn').onclick = download;
+            document.getElementById('copyBtn').onclick = copyToClipboard;
+
+            // 折叠面板
+            document.querySelectorAll('.collapsible-header').forEach(h => {
+                h.onclick = () => h.parentElement.classList.toggle('open');
+            });
+        }
+
+        // ==================== 渲染逻辑 ====================
+        function render() {
+            const state = getState();
+
+            const maxDim = Math.max(state.width, state.height);
+            previewScale = maxDim > CONFIG.RENDER.MAX_PREVIEW_SIZE ? CONFIG.RENDER.MAX_PREVIEW_SIZE / maxDim : 1;
+
+            const previewWidth = Math.round(state.width * previewScale);
+            const previewHeight = Math.round(state.height * previewScale);
+
+            canvas.width = previewWidth;
+            canvas.height = previewHeight;
+
+            ctx.clearRect(0, 0, previewWidth, previewHeight);
+            ctx.save();
+            ctx.scale(previewScale, previewScale);
+
+            if (currentMode === 'avatar') {
+                renderAvatar(ctx, state);
+            } else {
+                renderWallpaper(ctx, state);
+            }
+
+            ctx.restore();
+        }
+
+        function renderAvatar(context, state) {
+            const cx = state.width / 2;
+            const cy = state.height / 2;
+            const size = Math.min(state.width, state.height);
+            
+            context.save();
+            createShapePath(context, cx, cy, size, state.shape);
+            context.clip();
+            drawBackground(context, state);
+            drawTextContent(context, state, cx, cy, size, true);
+            context.restore();
+        }
+
+        function renderWallpaper(context, state) {
+            drawBackground(context, state);
+            
+            const baseSize = Math.min(state.width, state.height);
+            const fontSize = baseSize * (state.fontSize / 100) * 0.5;
+
+            context.save();
+            
+            if (state.patternRotation !== 0) {
+                context.translate(state.width / 2, state.height / 2);
+                context.rotate(state.patternRotation * Math.PI / 180);
+                context.translate(-state.width / 2, -state.height / 2);
+            }
+
+            switch (state.pattern) {
+                case 'center':
+                    drawTextContent(context, state, state.width / 2, state.height / 2, baseSize, false);
+                    break;
+                case 'tile':
+                    drawTilePattern(context, state, fontSize);
+                    break;
+                case 'diagonal':
+                    drawDiagonalPattern(context, state, fontSize);
+                    break;
+                case 'scatter':
+                    drawScatterPattern(context, state, fontSize);
+                    break;
+            }
+            
+            context.restore();
+        }
+
+        function drawTilePattern(context, state, fontSize) {
+            const spacing = fontSize * (12 - state.patternDensity) * 0.8;
+            const cols = Math.ceil(state.width / spacing) + 2;
+            const rows = Math.ceil(state.height / spacing) + 2;
+            
+            context.font = `${state.fontWeight} ${fontSize}px "${state.fontFamily}", "Noto Sans SC", sans-serif`;
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            
+            for (let row = -1; row < rows; row++) {
+                for (let col = -1; col < cols; col++) {
+                    drawSimpleText(context, state, col * spacing + spacing / 2, row * spacing + spacing / 2, fontSize);
+                }
+            }
+        }
+
+        function drawDiagonalPattern(context, state, fontSize) {
+            const spacing = fontSize * (12 - state.patternDensity) * 0.8;
+            const diagonal = Math.sqrt(state.width * state.width + state.height * state.height);
+            const count = Math.ceil(diagonal / spacing) + 2;
+            
+            context.font = `${state.fontWeight} ${fontSize}px "${state.fontFamily}", "Noto Sans SC", sans-serif`;
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            
+            for (let i = -count; i < count * 2; i++) {
+                for (let j = -count; j < count; j++) {
+                    drawSimpleText(context, state, i * spacing + (j % 2) * spacing / 2, j * spacing * 0.866, fontSize);
+                }
+            }
+        }
+
+        function drawScatterPattern(context, state, fontSize) {
+            const count = state.patternDensity * 8;
+            const seed = state.text.length * 1000;
+            
+            context.font = `${state.fontWeight} ${fontSize}px "${state.fontFamily}", "Noto Sans SC", sans-serif`;
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            
+            for (let i = 0; i < count; i++) {
+                const rand1 = Math.sin(seed + i * CONFIG.PATTERN.RANDOM_MULTIPLIER_X) * CONFIG.PATTERN.RANDOM_SCALE;
+                const rand2 = Math.sin(seed + i * CONFIG.PATTERN.RANDOM_MULTIPLIER_Y) * CONFIG.PATTERN.RANDOM_SCALE;
+                const x = (rand1 - Math.floor(rand1)) * state.width;
+                const y = (rand2 - Math.floor(rand2)) * state.height;
+                const scale = 0.5 + (Math.sin(seed + i * 17.3) * 0.5 + 0.5) * 0.8;
+                
+                context.save();
+                context.translate(x, y);
+                context.scale(scale, scale);
+                drawSimpleText(context, state, 0, 0, fontSize);
+                context.restore();
+            }
+        }
+
+        function drawSimpleText(context, state, x, y, fontSize) {
+            const lines = state.text.split('\n');
+            const lineHeightPx = fontSize * (state.lineHeight / 100);
+            const totalHeight = lineHeightPx * (lines.length - 1);
+            const startY = y - totalHeight / 2;
+            
+            if (state.textShadow) {
+                context.shadowColor = state.shadowColor;
+                context.shadowBlur = state.shadowBlur;
+                context.shadowOffsetX = context.shadowOffsetY = 2;
+            }
+            
+            if (state.textStroke) {
+                context.strokeStyle = state.strokeColor;
+                context.lineWidth = state.strokeWidth;
+            }
+            
+            if (state.textColorType === 'gradient') {
+                const g = context.createLinearGradient(x - fontSize, y, x + fontSize, y);
+                g.addColorStop(0, state.textGradientStart);
+                g.addColorStop(1, state.textGradientEnd);
+                context.fillStyle = g;
+            } else {
+                context.fillStyle = state.textColor;
+            }
+            
+            lines.forEach((line, i) => {
+                const ty = startY + i * lineHeightPx;
+                if (state.textStroke) context.strokeText(line, x, ty);
+                context.fillText(line, x, ty);
+            });
+            
+            context.shadowColor = 'transparent';
+            context.shadowBlur = 0;
+        }
+
+        function drawBackground(context, state) {
+            if (state.bgType === 'image' && state.bgImage) {
+                drawImageBackground(context, state);
+            } else if (state.bgType === 'gradient') {
+                const a = state.gradientAngle * Math.PI / 180;
+                const d = Math.max(state.width, state.height);
+                const g = context.createLinearGradient(
+                    state.width / 2 - Math.cos(a) * d / 2,
+                    state.height / 2 - Math.sin(a) * d / 2,
+                    state.width / 2 + Math.cos(a) * d / 2,
+                    state.height / 2 + Math.sin(a) * d / 2
+                );
+                g.addColorStop(0, state.gradientStart);
+                g.addColorStop(1, state.gradientEnd);
+                context.fillStyle = g;
+                context.fillRect(0, 0, state.width, state.height);
+            } else {
+                context.fillStyle = state.bgColor;
+                context.fillRect(0, 0, state.width, state.height);
+            }
+        }
+
+        function drawImageBackground(context, state) {
+            const img = state.bgImage;
+            const ir = img.width / img.height;
+            const cr = state.width / state.height;
+            let dw, dh, dx, dy;
+            
+            if (ir > cr) {
+                dh = state.height;
+                dw = dh * ir;
+                dx = (state.width - dw) / 2;
+                dy = 0;
+            } else {
+                dw = state.width;
+                dh = dw / ir;
+                dx = 0;
+                dy = (state.height - dh) / 2;
+            }
+            
+            if (state.imageBlur > 0) {
+                context.filter = `blur(${state.imageBlur}px)`;
+            }
+            
+            context.drawImage(img, dx, dy, dw, dh);
+            context.filter = 'none';
+            
+            if (state.imageDarkness > 0) {
+                context.fillStyle = `rgba(0,0,0,${state.imageDarkness / 100})`;
+                context.fillRect(0, 0, state.width, state.height);
+            }
+        }
+
+        function drawTextContent(context, state, centerX, centerY, size, withHighlight) {
+            const lines = state.text.split('\n');
+            const fontSize = size * (state.fontSize / 100);
+            const lineHeightPx = fontSize * (state.lineHeight / 100);
+            const scale = size / 256;
+            const letterSpacing = state.letterSpacing * scale;
+            const highlightMargin = withHighlight ? avatarState.highlightMargin * scale : 0;
+            const hlOffsetX = withHighlight ? avatarState.highlightOffsetX * scale : 0;
+            const hlOffsetY = withHighlight ? avatarState.highlightOffsetY * scale : 0;
+
+            context.font = `${state.fontWeight} ${fontSize}px "${state.fontFamily}", "Noto Sans SC", sans-serif`;
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+
+            const textX = centerX + (state.textOffsetX * size / 100);
+            const totalHeight = lineHeightPx * (lines.length - 1);
+            const startY = centerY + (state.textOffsetY * size / 100) - totalHeight / 2;
+            let globalCharIndex = 0;
+
+            lines.forEach((line, lineIndex) => {
+                const textY = startY + lineIndex * lineHeightPx;
+                const chars = [...line];
+                const charWidths = chars.map(c => context.measureText(c).width);
+
+                let charHighlights = [];
+                if (withHighlight) {
+                    charHighlights = chars.map((_, i) => {
+                        const idx = globalCharIndex + i;
+                        return avatarState.highlightMode === 'individual' 
+                            ? (avatarState.highlights[idx] || null) 
+                            : (avatarState.highlightGroups.find(g => idx >= g.startIdx && idx <= g.endIdx) || null);
+                    });
+                }
+
+                let totalWidth = 0;
+                for (let i = 0; i < chars.length; i++) {
+                    totalWidth += charWidths[i];
+                    if (i < chars.length - 1) {
+                        totalWidth += letterSpacing;
+                        if (withHighlight && ((charHighlights[i] && !charHighlights[i + 1]) || (!charHighlights[i] && charHighlights[i + 1]))) {
+                            totalWidth += highlightMargin;
+                        }
+                    }
+                }
+
+                let charX = textX - totalWidth / 2;
+
+                if (withHighlight) {
+                    if (avatarState.highlightMode === 'group') {
+                        avatarState.highlightGroups.forEach(group => {
+                            let gsx = null, gex = null, tx = charX;
+                            for (let i = 0; i < chars.length; i++) {
+                                const idx = globalCharIndex + i;
+                                if (idx >= group.startIdx && idx <= group.endIdx) {
+                                    if (gsx === null) gsx = tx;
+                                    gex = tx + charWidths[i];
+                                }
+                                tx += charWidths[i];
+                                if (i < chars.length - 1) {
+                                    tx += letterSpacing;
+                                    if ((charHighlights[i] && !charHighlights[i + 1]) || (!charHighlights[i] && charHighlights[i + 1])) {
+                                        tx += highlightMargin;
+                                    }
+                                }
+                            }
+                            if (gsx !== null && gex !== null) {
+                                const pH = avatarState.highlightPaddingH * scale;
+                                const pV = avatarState.highlightPaddingV * scale;
+                                const rad = avatarState.highlightRadius * scale;
+                                context.save();
+                                context.shadowColor = 'transparent';
+                                context.fillStyle = group.bgColor;
+                                context.beginPath();
+                                context.roundRect(gsx - pH + hlOffsetX, textY - fontSize / 2 - pV + hlOffsetY, gex - gsx + pH * 2, fontSize + pV * 2, rad);
+                                context.fill();
+                                context.restore();
+                            }
+                        });
+                    } else {
+                        let tx = charX;
+                        for (let i = 0; i < chars.length; i++) {
+                            const hl = charHighlights[i];
+                            if (hl) {
+                                const pH = avatarState.highlightPaddingH * scale;
+                                const pV = avatarState.highlightPaddingV * scale;
+                                const rad = avatarState.highlightRadius * scale;
+                                context.save();
+                                context.shadowColor = 'transparent';
+                                context.fillStyle = hl.bgColor;
+                                context.beginPath();
+                                context.roundRect(tx - pH + hlOffsetX, textY - fontSize / 2 - pV + hlOffsetY, charWidths[i] + pH * 2, fontSize + pV * 2, rad);
+                                context.fill();
+                                context.restore();
+                            }
+                            tx += charWidths[i];
+                            if (i < chars.length - 1) {
+                                tx += letterSpacing;
+                                if ((charHighlights[i] && !charHighlights[i + 1]) || (!charHighlights[i] && charHighlights[i + 1])) {
+                                    tx += highlightMargin;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                let drawX = charX;
+                for (let i = 0; i < chars.length; i++) {
+                    const char = chars[i];
+                    const ccx = drawX + charWidths[i] / 2;
+                    
+                    if (state.textShadow) {
+                        context.shadowColor = state.shadowColor;
+                        context.shadowBlur = state.shadowBlur * scale;
+                        context.shadowOffsetX = context.shadowOffsetY = 2 * scale;
+                    } else {
+                        context.shadowColor = 'transparent';
+                        context.shadowBlur = 0;
+                    }
+                    
+                    if (state.textStroke) {
+                        context.strokeStyle = state.strokeColor;
+                        context.lineWidth = state.strokeWidth * scale;
+                        context.strokeText(char, ccx, textY);
+                    }
+
+                    const hl = withHighlight ? charHighlights[i] : null;
+                    if (hl) {
+                        context.fillStyle = hl.textColor;
+                    } else if (state.textColorType === 'gradient') {
+                        const tg = context.createLinearGradient(drawX, textY, drawX + charWidths[i], textY);
+                        tg.addColorStop(0, state.textGradientStart);
+                        tg.addColorStop(1, state.textGradientEnd);
+                        context.fillStyle = tg;
+                    } else {
+                        context.fillStyle = state.textColor;
+                    }
+                    
+                    context.fillText(char, ccx, textY);
+                    drawX += charWidths[i];
+                    
+                    if (i < chars.length - 1) {
+                        drawX += letterSpacing;
+                        if (withHighlight && ((charHighlights[i] && !charHighlights[i + 1]) || (!charHighlights[i] && charHighlights[i + 1]))) {
+                            drawX += highlightMargin;
+                        }
+                    }
+                }
+                
+                globalCharIndex += line.length + 1;
+            });
+            
+            context.shadowColor = 'transparent';
+            context.shadowBlur = 0;
+        }
+
+        function createShapePath(context, cx, cy, size, shape) {
+            const r = size / 2;
+            context.beginPath();
+            
+            switch (shape) {
+                case 'circle':
+                    context.arc(cx, cy, r, 0, Math.PI * 2);
+                    break;
+                case 'rounded':
+                    context.roundRect(cx - r, cy - r, r * 2, r * 2, r * 0.2);
+                    break;
+                case 'square':
+                    context.rect(cx - r, cy - r, r * 2, r * 2);
+                    break;
+                case 'hexagon':
+                    for (let i = 0; i < 6; i++) {
+                        const a = (i * 60 - 30) * Math.PI / 180;
+                        if (i === 0) {
+                            context.moveTo(cx + r * Math.cos(a), cy + r * Math.sin(a));
+                        } else {
+                            context.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a));
+                        }
+                    }
+                    context.closePath();
+                    break;
+                case 'octagon':
+                    for (let i = 0; i < 8; i++) {
+                        const a = (i * 45 - 22.5) * Math.PI / 180;
+                        if (i === 0) {
+                            context.moveTo(cx + r * Math.cos(a), cy + r * Math.sin(a));
+                        } else {
+                            context.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a));
+                        }
+                    }
+                    context.closePath();
+                    break;
+            }
+        }
+
+        // ==================== 导出功能 ====================
+        function renderForExport() {
+            const state = getState();
+
+            if (!exportCanvas) {
+                exportCanvas = document.createElement('canvas');
+                exportCtx = exportCanvas.getContext('2d');
+            }
+
+            exportCanvas.width = state.width;
+            exportCanvas.height = state.height;
+            exportCtx.clearRect(0, 0, state.width, state.height);
+
+            if (currentMode === 'avatar') {
+                renderAvatar(exportCtx, state);
+            } else {
+                renderWallpaper(exportCtx, state);
+            }
+
+            return exportCanvas;
+        }
+
+        async function download() {
+            const btn = document.getElementById('downloadBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span>⏳</span><span>生成中...</span>';
+
+            try {
+                const state = getState();
+                const prefix = currentMode === 'avatar' ? 'avatar' : 'wallpaper';
+                const safeText = state.text.replace(/\n/g, '_').replace(/[^a-zA-Z0-9\u4e00-\u9fa5_]/g, '');
+                const name = `${prefix}_${safeText}_${state.width}x${state.height}`;
+
+                const exportCanvas = renderForExport();
+                
+                const blob = await new Promise((resolve, reject) => {
+                    exportCanvas.toBlob(
+                        b => b ? resolve(b) : reject(new Error('生成图片失败')),
+                        exportFormat === 'jpg' ? 'image/jpeg' : `image/${exportFormat}`,
+                        exportFormat === 'jpg' ? 0.95 : 1
+                    );
+                });
+
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `${name}.${exportFormat}`;
+                a.click();
+                URL.revokeObjectURL(a.href);
+                showToast('下载成功！', 'success');
+            } catch (err) {
+                console.error('下载失败:', err);
+                showToast('下载失败，请重试', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<span>📥</span><span>下载图像</span>';
+            }
+        }
+
+        async function copyToClipboard() {
+            const btn = document.getElementById('copyBtn');
+            btn.disabled = true;
+
+            try {
+                const exportCanvas = renderForExport();
+                const blob = await new Promise((resolve, reject) => {
+                    exportCanvas.toBlob(
+                        b => b ? resolve(b) : reject(new Error('生成图片失败')),
+                        'image/png'
+                    );
+                });
+                
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                
+                btn.classList.add('success');
+                btn.innerHTML = '<span>✓</span><span>已复制</span>';
+                showToast('已复制到剪贴板！', 'success');
+                
+                setTimeout(() => {
+                    btn.classList.remove('success');
+                    btn.innerHTML = '<span>📋</span><span>复制图像</span>';
+                }, 2000);
+            } catch (err) {
+                console.error('复制失败:', err);
+                showToast('复制失败，浏览器可能不支持此功能', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // ==================== 清理函数 ====================
+        function cleanup() {
+            cleanupFunctions.forEach(fn => fn());
+            cleanupFunctions.length = 0;
+            
+            // 清理图片引用
+            avatarState.bgImage = null;
+            wallpaperState.bgImage = null;
+            
+            // 清理导出canvas
+            if (exportCanvas) {
+                exportCanvas = null;
+                exportCtx = null;
+            }
+        }
+
+        // 页面卸载时清理
+        window.addEventListener('beforeunload', cleanup);
+
+        // ==================== 启动 ====================
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
